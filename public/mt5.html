@@ -1,8 +1,15 @@
 <!DOCTYPE html>
 <html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Real MT5 Terminal - Any Broker</title>
-<style>body{margin:0;background:#111;color:#fff;font-family:Arial}.top{padding:10px;background:#1e222d;display:flex;gap:10px;align-items:center;flex-wrap:wrap}a{color:#fff;background:#2962ff;padding:8px 12px;border-radius:6px;text-decoration:none}iframe{width:100%;height:88vh;border:0}</style></head>
+<style>
+body{margin:0;background:#111;color:#fff;font-family:Arial;overflow:hidden}
+.top{padding:8px;background:#1e222d;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+a{color:#fff;background:#2962ff;padding:8px 12px;border-radius:6px;text-decoration:none;font-size:14px}
+.wrap{width:100%;height:calc(100vh - 90px);overflow:auto;-webkit-overflow-scrolling:touch;background:#fff}
+.wrap iframe{width:1100px;height:800px;border:0;display:block}
+.hint{padding:6px 10px;font-size:12px;background:#111}
+</style></head>
 <body>
 <div class="top"><a href="/">🏠 Home</a><b>Real MT5 - Any Broker</b><a href="https://trade.mql5.com/trade?lang=en" target="_blank">Open in New Tab ↗</a></div>
-<iframe src="https://trade.mql5.com/trade?lang=en" allow="fullscreen"></iframe>
-<p style="padding:10px;font-size:13px">Tap File > Login, search ANY broker, enter your login + password. If iframe stays on Loading, tap "Open in New Tab" above — it always works.</p>
+<div class="hint">👉 Scroll sideways + up/down with 2 fingers inside the chart. Pinch to zoom out. For full screen, tap Open in New Tab.</div>
+<div class="wrap"><iframe src="https://trade.mql5.com/trade?lang=en" allowfullscreen></iframe></div>
 </body></html>
