@@ -20,7 +20,6 @@ export default function Home() {
   const [price, setPrice] = useState(3658.00);
   const [forexPrice, setForexPrice] = useState(1.0668);
   const [lastAnalysis, setLastAnalysis] = useState("Waiting...");
-  const [priceSource, setPriceSource] = useState("Live Market");
   const [notifOn, setNotifOn] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
   const [songIndex, setSongIndex] = useState(0);
@@ -37,101 +36,37 @@ export default function Home() {
   const audioRef = useRef<any>(null);
   const ctxRef = useRef<any>(null);
   const addLog = (t: string) => setLogs(p => [{ time: new Date().toLocaleTimeString(), text: t }, ...p].slice(0, 25));
-  const SONGS = [
-    { name: "🎄 Jingle Bells - Piano" },
-    { name: "🎅 We Wish You A Merry Christmas - Piano" },
-    { name: "❄️ Silent Night - Sweet Piano" },
-    { name: "🎁 Deck The Halls - Piano" },
-  ];
-  useEffect(() => {
-    const flakes = Array.from({ length: 25 }, (_, i) => ({ id: i, left: Math.random() * 100, delay: Math.random() * 5, dur: 4 + Math.random() * 5, size: 8 + Math.random() * 10 }));
-    setSnow(flakes);
-  }, []);
-  // REAL PIANO - Sweet & Realistic - No internet, no loading, always works
+  const SONGS = [{ name: "🎄 Jingle Bells - Piano" },{ name: "🎅 We Wish You A Merry Christmas - Piano" },{ name: "❄️ Silent Night - Sweet Piano" },{ name: "🎁 Deck The Halls - Piano" }];
+  useEffect(() => { const flakes = Array.from({ length: 25 }, (_, i) => ({ id: i, left: Math.random() * 100, delay: Math.random() * 5, dur: 4 + Math.random() * 5, size: 8 + Math.random() * 10 })); setSnow(flakes); }, []);
   const playPianoNote = (ctx: any, freq: number, time: number, dur: number, vol: number) => {
-    // Piano sound = 3 harmonics + soft attack + long decay = sweet, not beep
     const harmonics = [{ f: 1, v: 1 }, { f: 2, v: 0.35 }, { f: 3, v: 0.15 }, { f: 4, v: 0.06 }];
-    harmonics.forEach(h => {
-      const osc = ctx.createOscillator();
-      const g = ctx.createGain();
-      osc.type = h.f === 1 ? "triangle" : "sine";
-      osc.frequency.value = freq * h.f;
-      // Sweet piano envelope: quick attack, smooth decay
-      g.gain.setValueAtTime(0.0001, time);
-      g.gain.exponentialRampToValueAtTime(vol * h.v, time + 0.015);
-      g.gain.exponentialRampToValueAtTime(0.0001, time + dur);
-      osc.connect(g); g.connect(ctx.destination);
-      osc.start(time); osc.stop(time + dur + 0.05);
-    });
-    // Add soft bass for warmth
-    const bass = ctx.createOscillator(); const bg = ctx.createGain();
-    bass.type = "sine"; bass.frequency.value = freq / 2;
-    bg.gain.setValueAtTime(0.0001, time);
-    bg.gain.exponentialRampToValueAtTime(vol * 0.2, time + 0.02);
-    bg.gain.exponentialRampToValueAtTime(0.0001, time + dur * 0.8);
-    bass.connect(bg); bg.connect(ctx.destination);
-    bass.start(time); bass.stop(time + dur);
+    harmonics.forEach(h => { const osc = ctx.createOscillator(); const g = ctx.createGain(); osc.type = h.f === 1 ? "triangle" : "sine"; osc.frequency.value = freq * h.f; g.gain.setValueAtTime(0.0001, time); g.gain.exponentialRampToValueAtTime(vol * h.v, time + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, time + dur); osc.connect(g); g.connect(ctx.destination); osc.start(time); osc.stop(time + dur + 0.05); });
+    const bass = ctx.createOscillator(); const bg = ctx.createGain(); bass.type = "sine"; bass.frequency.value = freq / 2; bg.gain.setValueAtTime(0.0001, time); bg.gain.exponentialRampToValueAtTime(vol * 0.2, time + 0.02); bg.gain.exponentialRampToValueAtTime(0.0001, time + dur * 0.8); bass.connect(bg); bg.connect(ctx.destination); bass.start(time); bass.stop(time + dur);
   };
   const getMelody = (idx: number) => {
-    // [note, beats] - Real melodies, correct timing
-    if (idx === 0) return [ // Jingle Bells
-      ["E4",1],["E4",1],["E4",2],["E4",1],["E4",1],["E4",2],["E4",1],["G4",1],["C4",1.5],["D4",0.5],["E4",4],
-      ["F4",1],["F4",1],["F4",1.5],["F4",0.5],["F4",1],["E4",1],["E4",1],["E4",1],["E4",1],["D4",1],["D4",1],["E4",1],["D4",2],["G4",2],
-      ["E4",1],["E4",1],["E4",2],["E4",1],["E4",1],["E4",2],["E4",1],["G4",1],["C4",1.5],["D4",0.5],["E4",4],
-      ["F4",1],["F4",1],["F4",1.5],["F4",0.5],["F4",1],["E4",1],["E4",1],["E4",1],["G4",1],["G4",1],["F4",1],["D4",1],["C4",4]
-    ];
-    if (idx === 1) return [ // We Wish You A Merry Christmas
-      ["C4",1],["F4",1],["F4",0.5],["G4",0.5],["F4",0.5],["E4",0.5],["D4",1],["D4",1],["D4",1],["G4",1],["G4",0.5],["A4",0.5],["G4",0.5],["F4",0.5],["E4",1],["C4",1],["C4",1],
-      ["A4",1],["A4",0.5],["B4",0.5],["A4",0.5],["G4",0.5],["F4",1],["D4",1],["D4",1],["C4",1],["F4",1],["F4",0.5],["G4",0.5],["F4",0.5],["E4",0.5],["D4",2],["C4",2]
-    ];
-    if (idx === 2) return [ // Silent Night - slow & sweet
-      ["G4",2],["A4",1],["G4",1],["E4",3],["G4",2],["A4",1],["G4",1],["E4",3],
-      ["D5",2],["D5",1.5],["B4",1],["C5",2],["C5",1.5],["G4",1],["A4",2],["A4",1.5],["C5",1],["B4",1],["A4",2],["G4",1],["A4",1],["G4",1],["E4",3]
-    ];
-    return [ // Deck The Halls
-      ["G4",1],["F4",1],["E4",1],["D4",1],["C4",1],["D4",1],["E4",1],["C4",2],
-      ["E4",1],["F4",1],["G4",1],["A4",1],["G4",1],["F4",1],["E4",1],["D4",1],["C4",2],
-      ["G4",1],["F4",1],["E4",1],["D4",1],["C4",1],["D4",1],["E4",1],["C4",2],
-      ["E4",1],["F4",1],["G4",1],["A4",1],["G4",1],["F4",1],["E4",1],["D4",1],["C4",3]
-    ];
+    if (idx === 0) return [["E4",1],["E4",1],["E4",2],["E4",1],["E4",1],["E4",2],["E4",1],["G4",1],["C4",1.5],["D4",0.5],["E4",4],["F4",1],["F4",1],["F4",1.5],["F4",0.5],["F4",1],["E4",1],["E4",1],["E4",1],["E4",1],["D4",1],["D4",1],["E4",1],["D4",2],["G4",2],["E4",1],["E4",1],["E4",2],["E4",1],["E4",1],["E4",2],["E4",1],["G4",1],["C4",1.5],["D4",0.5],["E4",4],["F4",1],["F4",1],["F4",1.5],["F4",0.5],["F4",1],["E4",1],["E4",1],["E4",1],["G4",1],["G4",1],["F4",1],["D4",1],["C4",4]];
+    if (idx === 1) return [["C4",1],["F4",1],["F4",0.5],["G4",0.5],["F4",0.5],["E4",0.5],["D4",1],["D4",1],["D4",1],["G4",1],["G4",0.5],["A4",0.5],["G4",0.5],["F4",0.5],["E4",1],["C4",1],["C4",1],["A4",1],["A4",0.5],["B4",0.5],["A4",0.5],["G4",0.5],["F4",1],["D4",1],["D4",1],["C4",1],["F4",1],["F4",0.5],["G4",0.5],["F4",0.5],["E4",0.5],["D4",2],["C4",2]];
+    if (idx === 2) return [["G4",2],["A4",1],["G4",1],["E4",3],["G4",2],["A4",1],["G4",1],["E4",3],["D5",2],["D5",1.5],["B4",1],["C5",2],["C5",1.5],["G4",1],["A4",2],["A4",1.5],["C5",1],["B4",1],["A4",2],["G4",1],["A4",1],["G4",1],["E4",3]];
+    return [["G4",1],["F4",1],["E4",1],["D4",1],["C4",1],["D4",1],["E4",1],["C4",2],["E4",1],["F4",1],["G4",1],["A4",1],["G4",1],["F4",1],["E4",1],["D4",1],["C4",2],["G4",1],["F4",1],["E4",1],["D4",1],["C4",1],["D4",1],["E4",1],["C4",2],["E4",1],["F4",1],["G4",1],["A4",1],["G4",1],["F4",1],["E4",1],["D4",1],["C4",3]];
   };
   const playSongPiano = (idx: number) => {
     if (audioRef.current) { clearInterval(audioRef.current); audioRef.current = null; }
     if (ctxRef.current) { try { ctxRef.current.close(); } catch {} }
     const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-    ctxRef.current = ctx;
-    if (ctx.state === "suspended") ctx.resume();
+    ctxRef.current = ctx; if (ctx.state === "suspended") ctx.resume();
     const N: any = { C4: 261.63, D4: 293.66, E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99 };
-    const melody = getMelody(idx);
-    let step = 0; let nextTime = ctx.currentTime + 0.1;
-    const beat = idx === 2 ? 0.6 : 0.42; // Silent Night slower, sweeter
-    const timer = setInterval(() => {
-      if (step >= melody.length) { step = 0; nextTime = ctx.currentTime + 0.3; }
-      const [note, beats] = melody[step];
-      const dur = beats * beat * 1.1;
-      // Melody + soft chord (real piano plays left hand too)
-      playPianoNote(ctx, N[note], nextTime, dur, 0.28);
-      if (step % 4 === 0) playPianoNote(ctx, N["C4"], nextTime, dur * 1.5, 0.08);
-      if (step % 4 === 2) playPianoNote(ctx, N["G4"] / 2, nextTime, dur * 1.5, 0.07);
-      nextTime += beats * beat;
-      step++;
-      // Keep ahead
-      while (nextTime < ctx.currentTime + 0.5) { if (step >= melody.length) break; }
-    }, 80);
-    audioRef.current = timer;
-    setMusicOn(true); setSongIndex(idx);
+    const melody = getMelody(idx); let step = 0; let nextTime = ctx.currentTime + 0.1; const beat = idx === 2 ? 0.6 : 0.42;
+    const timer = setInterval(() => { if (step >= melody.length) { step = 0; nextTime = ctx.currentTime + 0.3; } const [note, beats] = melody[step]; const dur = (beats as number) * beat * 1.1; playPianoNote(ctx, N[note as string], nextTime, dur, 0.28); if (step % 4 === 0) playPianoNote(ctx, N["C4"], nextTime, dur * 1.5, 0.08); if (step % 4 === 2) playPianoNote(ctx, N["G4"] / 2, nextTime, dur * 1.5, 0.07); nextTime += (beats as number) * beat; step++; }, 80);
+    audioRef.current = timer; setMusicOn(true); setSongIndex(idx);
   };
-  const toggleMusic = () => {
-    if (musicOn) { if (audioRef.current) { clearInterval(audioRef.current); audioRef.current = null; } if (ctxRef.current) { try { ctxRef.current.close(); } catch {} } setMusicOn(false); return; }
-    playSongPiano(songIndex);
-  };
+  const toggleMusic = () => { if (musicOn) { if (audioRef.current) { clearInterval(audioRef.current); audioRef.current = null; } if (ctxRef.current) { try { ctxRef.current.close(); } catch {} } setMusicOn(false); return; } playSongPiano(songIndex); };
   const nextSong = () => { playSongPiano((songIndex + 1) % SONGS.length); };
   const connect = () => { if (!login || !pass) return setMsg("Login is optional"); setConnected(true); setMsg("Connected " + server + " - " + login); addLog("Connected " + server); setPass(""); };
   useEffect(() => { if ("Notification" in window && Notification.permission === "granted") setNotifOn(true); }, []);
   const enableNotif = async () => { if (!("Notification" in window)) return alert("Use Chrome"); const p = await Notification.requestPermission(); if (p === "granted") { setNotifOn(true); alert("✅ Pop ON"); } else alert("Please Allow"); };
   const popSignal = (s: any) => { const text = `${s.dir} XAUUSD @ ${s.entry.toFixed(2)} TP ${s.tp.toFixed(2)} SL ${s.sl.toFixed(2)}`; try { if ("Notification" in window && Notification.permission === "granted") { const n = new Notification("🔔 KIRIMISCALPER 🎄", { body: text, requireInteraction: true }); n.onclick = () => { window.focus(); setTab("signals"); n.close(); }; } } catch {} try { if (navigator.vibrate) navigator.vibrate([500,200,500,200,500]); } catch {} };
   const copyOne = (s: any) => { const txt = `${s.dir} XAUUSD @ ${s.entry.toFixed(2)} TP ${s.tp.toFixed(2)} SL ${s.sl.toFixed(2)} Lot ${lot}`; navigator.clipboard?.writeText(txt); alert("Copied!\n" + txt); };
-  const pushGold = (p: number, src: string) => { priceRef.current = p; setPrice(p); setPriceSource(src); historyRef.current.push(p); if (historyRef.current.length > 200) historyRef.current.shift(); tickRef.current++; if (tickRef.current % 3 === 0) { const slice = historyRef.current.slice(-3); candlesRef.current.push({ open: slice[0], high: Math.max(...slice), low: Math.min(...slice), close: slice[slice.length-1] }); if (candlesRef.current.length > 50) candlesRef.current.shift(); } };
+  const pushGold = (p: number, src: string) => { priceRef.current = p; setPrice(p); historyRef.current.push(p); if (historyRef.current.length > 200) historyRef.current.shift(); tickRef.current++; if (tickRef.current % 3 === 0) { const slice = historyRef.current.slice(-3); candlesRef.current.push({ open: slice[0], high: Math.max(...slice), low: Math.min(...slice), close: slice[slice.length-1] }); if (candlesRef.current.length > 50) candlesRef.current.shift(); } };
   const pushForex = (p: number, src: string) => { forexRef.current = p; setForexPrice(p); forexHistRef.current.push(p); if (forexHistRef.current.length > 200) forexHistRef.current.shift(); if (forexHistRef.current.length % 3 === 0) { const slice = forexHistRef.current.slice(-3); forexCandlesRef.current.push({ open: slice[0], high: Math.max(...slice), low: Math.min(...slice), close: slice[slice.length-1] }); if (forexCandlesRef.current.length > 50) forexCandlesRef.current.shift(); } };
   useEffect(() => {
     const fetchLive = async () => {
@@ -144,38 +79,12 @@ export default function Home() {
   }, [lot, sPair]);
   useEffect(() => {
     if (!botOn) return;
-    const iv = setInterval(() => {
-      if (tradeRef.current) return;
-      const isGold = sPair === "XAUUSD"; const candles = isGold ? candlesRef.current : forexCandlesRef.current; const cur = isGold ? priceRef.current : forexRef.current;
-      if (candles.length < 5) return;
-      const closes = candles.slice(-14).map(c => c.close); let gains = 0, losses = 0;
-      for (let i = 1; i < closes.length; i++) { const d = closes[i] - closes[i-1]; if (d > 0) gains += d; else losses += -d; }
-      const rs = losses === 0 ? 100 : gains / (losses || 0.00001); const rsi = 100 - (100 / (1 + rs));
-      const ma9 = closes.slice(-9).reduce((a,b)=>a+b,0) / Math.min(9, closes.length); const maUp = cur > ma9;
-      if (rsi < 30 && maUp) { const tr = { dir: "BUY", entry: cur, pips: 0, profit: 0, tp: 10, pair: sPair }; tradeRef.current = tr; setOpenTrade(tr); addLog(`AUTO BUY ${sPair} @ ${cur.toFixed(isGold ? 2 : 5)} RSI ${rsi.toFixed(1)}`); }
-      else if (rsi > 70 && !maUp) { const tr = { dir: "SELL", entry: cur, pips: 0, profit: 0, tp: 10, pair: sPair }; tradeRef.current = tr; setOpenTrade(tr); addLog(`AUTO SELL ${sPair} @ ${cur.toFixed(isGold ? 2 : 5)} RSI ${rsi.toFixed(1)}`); }
-    }, 3000);
+    const iv = setInterval(() => { if (tradeRef.current) return; const isGold = sPair === "XAUUSD"; const candles = isGold ? candlesRef.current : forexCandlesRef.current; const cur = isGold ? priceRef.current : forexRef.current; if (candles.length < 5) return; const closes = candles.slice(-14).map(c => c.close); let gains = 0, losses = 0; for (let i = 1; i < closes.length; i++) { const d = closes[i] - closes[i-1]; if (d > 0) gains += d; else losses += -d; } const rs = losses === 0 ? 100 : gains / (losses || 0.00001); const rsi = 100 - (100 / (1 + rs)); const ma9 = closes.slice(-9).reduce((a,b)=>a+b,0) / Math.min(9, closes.length); const maUp = cur > ma9; if (rsi < 30 && maUp) { const tr = { dir: "BUY", entry: cur, pips: 0, profit: 0, tp: 10, pair: sPair }; tradeRef.current = tr; setOpenTrade(tr); addLog(`AUTO BUY ${sPair} @ ${cur.toFixed(isGold ? 2 : 5)} RSI ${rsi.toFixed(1)}`); } else if (rsi > 70 && !maUp) { const tr = { dir: "SELL", entry: cur, pips: 0, profit: 0, tp: 10, pair: sPair }; tradeRef.current = tr; setOpenTrade(tr); addLog(`AUTO SELL ${sPair} @ ${cur.toFixed(isGold ? 2 : 5)} RSI ${rsi.toFixed(1)}`); } }, 3000);
     return () => clearInterval(iv);
   }, [botOn, sPair, lot]);
   useEffect(() => {
     if (!kirimiOn) return;
-    const iv = setInterval(() => {
-      const candles = candlesRef.current; const hist = historyRef.current;
-      if (candles.length < 3 || hist.length < 6) { setLastAnalysis(`Starting... ${candles.length}/3 - Live XAUUSD ${priceRef.current.toFixed(2)}`); return; }
-      const last = candles[candles.length - 1]; const prev = candles[candles.length - 2];
-      const recentHigh = Math.max(...candles.slice(-5).map(c => c.high)); const recentLow = Math.min(...candles.slice(-5).map(c => c.low));
-      const cur = priceRef.current; const prevPrice = hist[hist.length - 2] || cur;
-      const momentumUp = cur > prevPrice; const momentumDown = cur < prevPrice;
-      const sweepLow = last.low < recentLow && cur > recentLow; const sweepHigh = last.high > recentHigh && cur < recentHigh;
-      const bosUp = cur > recentHigh; const bosDown = cur < recentLow;
-      const bullishEngulfing = last.close > last.open && last.close > prev.open; const bearishEngulfing = last.close < last.open && last.close < prev.open;
-      const buyScore = (sweepLow?1:0)+(bosUp?1:0)+(bullishEngulfing?1:0)+(momentumUp?1:0);
-      const sellScore = (sweepHigh?1:0)+(bosDown?1:0)+(bearishEngulfing?1:0)+(momentumDown?1:0);
-      setLastAnalysis(`Live XAUUSD ${cur.toFixed(2)} | BUY ${buyScore}/4 SELL ${sellScore}/4`);
-      const now = Date.now(); if (now - lastSignalTime.current < 5000) return;
-      if (buyScore >= 2) { const entry = cur; const s = { dir: "BUY", entry, tp: entry+0.5, sl: entry-0.5, livePrice: `Live ${cur.toFixed(2)}`, time: new Date().toLocaleTimeString(), reason: `Score ${buyScore}/4 UP` }; lastSignalTime.current = now; setSignalsList(p => [s, ...p].slice(0, 20)); popSignal(s); addLog(`KIRIMI BUY @ ${entry.toFixed(2)}`); }
-      else if (sellScore >= 2) { const entry = cur; const s = { dir: "SELL", entry, tp: entry-0.5, sl: entry+0.5, livePrice: `Live ${cur.toFixed(2)}`, time: new Date().toLocaleTimeString(), reason: `Score ${sellScore}/4 DOWN` }; lastSignalTime.current = now; setSignalsList(p => [s, ...p].slice(0, 20)); popSignal(s); addLog(`KIRIMI SELL @ ${entry.toFixed(2)}`); }
-    }, 1000);
+    const iv = setInterval(() => { const candles = candlesRef.current; const hist = historyRef.current; if (candles.length < 3 || hist.length < 6) { setLastAnalysis(`Starting... ${candles.length}/3 - Live XAUUSD ${priceRef.current.toFixed(2)}`); return; } const last = candles[candles.length - 1]; const prev = candles[candles.length - 2]; const recentHigh = Math.max(...candles.slice(-5).map(c => c.high)); const recentLow = Math.min(...candles.slice(-5).map(c => c.low)); const cur = priceRef.current; const prevPrice = hist[hist.length - 2] || cur; const momentumUp = cur > prevPrice; const momentumDown = cur < prevPrice; const sweepLow = last.low < recentLow && cur > recentLow; const sweepHigh = last.high > recentHigh && cur < recentHigh; const bosUp = cur > recentHigh; const bosDown = cur < recentLow; const bullishEngulfing = last.close > last.open && last.close > prev.open; const bearishEngulfing = last.close < last.open && last.close < prev.open; const buyScore = (sweepLow?1:0)+(bosUp?1:0)+(bullishEngulfing?1:0)+(momentumUp?1:0); const sellScore = (sweepHigh?1:0)+(bosDown?1:0)+(bearishEngulfing?1:0)+(momentumDown?1:0); setLastAnalysis(`Live XAUUSD ${cur.toFixed(2)} | BUY ${buyScore}/4 SELL ${sellScore}/4`); const now = Date.now(); if (now - lastSignalTime.current < 5000) return; if (buyScore >= 2) { const entry = cur; const s = { dir: "BUY", entry, tp: entry+0.5, sl: entry-0.5, livePrice: `Live ${cur.toFixed(2)}`, time: new Date().toLocaleTimeString(), reason: `Score ${buyScore}/4 UP` }; lastSignalTime.current = now; setSignalsList(p => [s, ...p].slice(0, 20)); popSignal(s); addLog(`KIRIMI BUY @ ${entry.toFixed(2)}`); } else if (sellScore >= 2) { const entry = cur; const s = { dir: "SELL", entry, tp: entry-0.5, sl: entry+0.5, livePrice: `Live ${cur.toFixed(2)}`, time: new Date().toLocaleTimeString(), reason: `Score ${sellScore}/4 DOWN` }; lastSignalTime.current = now; setSignalsList(p => [s, ...p].slice(0, 20)); popSignal(s); addLog(`KIRIMI SELL @ ${entry.toFixed(2)}`); } }, 1000);
     return () => clearInterval(iv);
   }, [kirimiOn, lot]);
   const chartUrl = "https://s.tradingview.com/widgetembed/?symbol=" + pair + "&interval=" + tf + "&theme=dark&style=1&locale=en&toolbarbg=f1f3f6&enable_publishing=false&hide_top_toolbar=false&hide_legend=false&save_image=false&calendar=false&hide_volume=false";
