@@ -41,41 +41,28 @@ export default function Home() {
       }
       if (c.x < 0) c.x = 0; if (c.x > 2000) c.x = 2000; if (c.y < 0) c.y = 0; if (c.y > 2000) c.y = 2000;
       if (p.x < 0) p.x = 0; if (p.x > 2000) p.x = 2000; if (p.y < 0) p.y = 0; if (p.y > 2000) p.y = 2000;
-      // Peds walk + get hit
       for (const ped of peds.current) { if (!ped.alive) continue; ped.x += ped.dx; ped.y += ped.dy; if (ped.x < 0 || ped.x > 2000) ped.dx *= -1; if (ped.y < 0 || ped.y > 2000) ped.dy *= -1; const d = Math.hypot(ped.x - c.x, ped.y - c.y); if (!onFoot && d < 28 && Math.abs(c.speed) > 2) { ped.alive = false; setStars(s => Math.min(5, s + 1)); setMsg("💥 You hit a pedestrian! Cops coming!"); } }
-      // Cops chase if wanted
       if (stars > 0) { const cop = cops.current[0]; const a = Math.atan2(c.x - cop.x, -(c.y - cop.y)); cop.x += Math.sin(a) * 2.5; cop.y -= Math.cos(a) * 2.5; if (Math.hypot(cop.x - c.x, cop.y - c.y) < 30) { setHealth(h => Math.max(0, h - 1)); setMsg("🚔 COPS BUSTING YOU! Run!"); } }
-      // Mission check
       const md = Math.hypot(p.x - marker.current.x, p.y - marker.current.y);
       if (md < 60 && missionStep.current === 0) { missionStep.current = 1; marker.current = { x: 400, y: 400 }; setMission("Mission 2: Escape cops - go to BLUE marker, lose stars"); setMsg("✅ Mission 1 DONE! +$500"); setStars(0); }
       else if (md < 60 && missionStep.current === 1) { missionStep.current = 2; setMission("🎉 ALL MISSIONS DONE! Free Roam - Steal, Drive, Survive"); setMsg("🏆 YOU BEAT SAN KIRIMI!"); setStars(0); }
-      // --- DRAW 3D BEHIND VIEW ---
       const me = onFoot ? p : c;
       ctx.fillStyle = "#87ceeb"; ctx.fillRect(0, 0, 400, 350);
       ctx.fillStyle = "#2e7d32"; ctx.fillRect(0, 350, 400, 350);
-      // Road perspective
       ctx.fillStyle = "#333"; ctx.beginPath(); ctx.moveTo(160, 700); ctx.lineTo(200, 350); ctx.lineTo(200, 350); ctx.lineTo(240, 700); ctx.closePath(); ctx.fill();
       ctx.fillStyle = "yellow"; for (let i = 0; i < 10; i++) { const y = 360 + i * 35; const w = 2 + i * 0.8; ctx.fillRect(198 - w / 2, y, w, 12); }
-      // Buildings 3D sides - left/right
       for (let i = 0; i < 6; i++) { const h = 80 + (i * 47) % 120; const x = i % 2 === 0 ? 20 + i * 12 : 300 - i * 8; ctx.fillStyle = ["#666", "#7a5a2a", "#2a4a6a", "#444"][i % 4]; ctx.fillRect(x, 360 - h, 60, h); ctx.fillStyle = "rgba(255,255,255,0.3)"; for (let wy = 0; wy < h - 10; wy += 18) for (let wx = 0; wx < 50; wx += 16) ctx.fillRect(x + 5 + wx, 365 - h + wy, 7, 9); }
-      // Marker in distance
       const mdx = (marker.current.x - me.x) * 0.08, mdy = (marker.current.y - me.y) * 0.08;
       ctx.fillStyle = missionStep.current === 2 ? "#22c55e" : "yellow"; ctx.beginPath(); ctx.arc(200 + Math.max(-120, Math.min(120, mdx)), 380 + Math.max(-30, Math.min(80, mdy)), 18, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#000"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "center"; ctx.fillText("▼", 200 + Math.max(-120, Math.min(120, mdx)), 385 + Math.max(-30, Math.min(80, mdy)));
-      // Other cars
       for (const oc of cars.current) { const dx = (oc.x - me.x) * 0.15, dy = (oc.y - me.y) * 0.15; if (Math.abs(dx) > 180 || Math.abs(dy) > 200) continue; ctx.fillStyle = oc.color; ctx.fillRect(200 + dx - 22, 520 + dy - 35, 44, 70); ctx.fillStyle = "#111"; ctx.fillRect(200 + dx - 22, 520 + dy - 15, 44, 18); }
-      // Peds
       for (const ped of peds.current) { if (!ped.alive) continue; const dx = (ped.x - me.x) * 0.15, dy = (ped.y - me.y) * 0.15; if (Math.abs(dx) > 180 || Math.abs(dy) > 200) continue; ctx.fillStyle = "#fde68a"; ctx.beginPath(); ctx.arc(200 + dx, 540 + dy, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#111"; ctx.fillRect(200 + dx - 8, 540 + dy + 8, 16, 20); }
-      // Cop car
       if (stars > 0) { const cop = cops.current[0]; const dx = (cop.x - me.x) * 0.15, dy = (cop.y - me.y) * 0.15; ctx.fillStyle = "#fff"; ctx.fillRect(200 + dx - 22, 520 + dy - 35, 44, 70); ctx.fillStyle = "#2563eb"; ctx.fillRect(200 + dx - 22, 520 + dy - 10, 44, 14); ctx.fillText("🚔", 200 + dx, 520 + dy); }
-      // Player / Your car - bottom center like GTA SA
       if (!onFoot) {
         ctx.fillStyle = c.color; ctx.fillRect(165, 560, 70, 120); ctx.fillStyle = "#111"; ctx.fillRect(165, 590, 70, 28); ctx.fillStyle = "#93c5fd"; ctx.fillRect(170, 620, 60, 25);
-        // Cockpit wheel + hands
         ctx.fillStyle = "#111"; ctx.fillRect(0, 640, 400, 60); ctx.fillStyle = "#fff"; ctx.font = "bold 14px sans-serif"; ctx.fillText("🎡 STEERING", 200, 665);
       } else {
         ctx.fillStyle = "#fde68a"; ctx.beginPath(); ctx.arc(200, 600, 22, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "#16a34a"; ctx.fillRect(182, 622, 36, 50); ctx.fillStyle = "#111"; ctx.font = "20px sans-serif"; ctx.fillText("🧍 CJ", 200, 600);
       }
-      // HUD - Minimap + Health + Stars like GTA
       ctx.fillStyle = "rgba(0,0,0,0.7)"; ctx.fillRect(10, 10, 110, 110); ctx.fillStyle = "#22c55e"; ctx.fillRect(10, 10, 110, 110); ctx.fillStyle = "red"; ctx.beginPath(); ctx.arc(10 + (me.x / 2000) * 110, 10 + (me.y / 2000) * 110, 5, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = "yellow"; ctx.beginPath(); ctx.arc(10 + (marker.current.x / 2000) * 110, 10 + (marker.current.y / 2000) * 110, 6, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = "#fff"; ctx.font = "bold 14px sans-serif"; ctx.textAlign = "left"; ctx.fillText("❤️ " + health, 130, 25); ctx.fillText("⭐".repeat(stars) || "No Wanted", 130, 45); ctx.fillText("$500", 130, 65); ctx.fillText(onFoot ? "ON FOOT" : "IN CAR", 130, 85);
       raf = requestAnimationFrame(loop);
@@ -100,4 +87,12 @@ export default function Home() {
       <p style={{ textAlign: "center", fontSize: 13, color: "#aaa" }}>{msg}</p>
       <canvas ref={canvasRef} width={400} height={700} style={{ width: "100%", height: "58vh", borderRadius: 12, background: "#87ceeb", border: "2px solid #444" }} />
       {!started && <button onClick={() => setStarted(true)} style={{ width: "100%", padding: 16, background: "#e11d48", color: "white", border: "none", borderRadius: 10, fontWeight: "bold", fontSize: 18, marginTop: 8 }}>▶️ START SAN KIRIMI</button>}
-      {started && <div style={{ display: "flex", gap: 6, marginTop:
+      {started && <div style={{ display: "flex", gap: 6, marginTop: 8 }}>
+        {!onFoot ? <button onClick={getOut} style={{ flex: 1, padding: 14, background: "#22c55e", border: "none", borderRadius: 10, color: "white", fontWeight: "bold" }}>🚶 GET OUT</button> : <><button onClick={stealCar} style={{ flex: 1, padding: 14, background: "#eab308", border: "none", borderRadius: 10, color: "black", fontWeight: "bold" }}>🚗 STEAL CAR</button><button onClick={punch} style={{ flex: 1, padding: 14, background: "#e11d48", border: "none", borderRadius: 10, color: "white", fontWeight: "bold" }}>👊 PUNCH</button></>}
+        <button onClick={() => setStars(0)} style={{ padding: 14, background: "#333", border: "none", borderRadius: 10, color: "white", fontWeight: "bold" }}>😇 Lose Cops</button>
+      </div>}
+      {started && <div onTouchMove={onJoy} onTouchEnd={() => joy.current = { x: 0, y: 0 }} style={{ margin: "10px auto", background: "#222", borderRadius: "50%", width: 130, height: 130, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 38, touchAction: "none" }}>🕹️</div>}
+      <p style={{ textAlign: "center", fontSize: 12, color: "#aaa" }}>Drive with Joystick • Walk = same joystick • Get Out → Walk to car → Steal • Mission = go to Yellow Marker</p>
+    </main>
+  );
+}
