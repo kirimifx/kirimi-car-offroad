@@ -3,58 +3,69 @@ import { useState } from "react";
 export default function Home() {
   const [pair, setPair] = useState("OANDA:EURUSD");
   const [label, setLabel] = useState("EUR/USD");
-  const [tab, setTab] = useState("trade");
-  const [balance, setBalance] = useState(1000);
-  const [amount, setAmount] = useState(10);
-  const [msg, setMsg] = useState("LIVE TradingView Chart - Real Market");
+  const [tf, setTf] = useState("15");
+  const [style, setStyle] = useState("1");
+  const [showTools, setShowTools] = useState(true);
   const PAIRS = [
     { tv: "OANDA:EURUSD", label: "EUR/USD" },
     { tv: "OANDA:GBPUSD", label: "GBP/USD" },
     { tv: "OANDA:USDJPY", label: "USD/JPY" },
+    { tv: "OANDA:GBPJPY", label: "GBP/JPY" },
+    { tv: "OANDA:AUDUSD", label: "AUD/USD" },
+    { tv: "OANDA:USDCAD", label: "USD/CAD" },
     { tv: "OANDA:XAUUSD", label: "GOLD" },
+    { tv: "OANDA:XAGUSD", label: "SILVER" },
     { tv: "BINANCE:BTCUSDT", label: "BTC/USD" },
+    { tv: "BINANCE:ETHUSDT", label: "ETH/USD" },
     { tv: "OANDA:USDKES", label: "USD/KES" },
+    { tv: "OANDA:EURKES", label: "EUR/KES" },
   ];
-  const BROKERS = [
-    { name: "Deriv", desc: "Binary + Forex - $5 Min - M-Pesa", color: "#e11d48", link: "https://track.deriv.com/_YOUR_ID_/link" },
-    { name: "Exness", desc: "Forex - Instant Withdraw - M-Pesa", color: "#2563eb", link: "https://one.exnessonelink.com/a/YOUR_CODE" },
-    { name: "Pocket Option", desc: "Binary 30s - $5 Deposit", color: "#22c55e", link: "https://po.trade/register?YOUR_CODE" },
+  const TFS = [
+    { v: "1", l: "1m" },
+    { v: "5", l: "5m" },
+    { v: "15", l: "15m" },
+    { v: "30", l: "30m" },
+    { v: "60", l: "1H" },
+    { v: "240", l: "4H" },
+    { v: "D", l: "1D" },
+    { v: "W", l: "1W" },
   ];
-  const trade = (dir: string) => {
-    const win = Math.random() > 0.45;
-    const p = win ? amount * 0.85 : -amount;
-    setBalance(b => b + p);
-    setMsg(win ? `WIN +$${p.toFixed(2)} on ${label} ${dir}` : `LOSS -$${amount} on ${label} ${dir}`);
-  };
-  const tabBtn = (v: string) => ({ flex: 1, padding: 11, borderRadius: 10, border: "none", background: tab === v ? "#eab308" : "#222", color: tab === v ? "black" : "white", fontWeight: "bold" as any, fontSize: 12 });
+  const STYLES = [
+    { v: "1", l: "Candles" },
+    { v: "0", l: "Bars" },
+    { v: "2", l: "Line" },
+    { v: "3", l: "Area" },
+  ];
+  const src = "https://s.tradingview.com/widgetembed/?symbol=" + pair + "&interval=" + tf + "&theme=dark&style=" + style + "&timezone=Africa/Nairobi&withdateranges=1&hide_side_toolbar=0&allow_symbol_change=1";
   return (
-    <main style={{ maxWidth: 460, margin: "0 auto", background: "#0a0f1e", minHeight: "100vh", color: "white", fontFamily: "sans-serif", padding: 12 }}>
-      <div style={{ display: "flex", justifyContent: "space-between" }}><h1 style={{ fontSize: 20, margin: 0 }}>Kirimi FX <span style={{ fontSize: 10, background: "#22c55e", padding: "2px 6px", borderRadius: 4 }}>LIVE</span></h1><b style={{ color: "#22c55e", fontSize: 18 }}>${balance.toFixed(2)}</b></div>
-      <p style={{ textAlign: "center", fontSize: 13, color: "#aaa" }}>{msg}</p>
-      <div style={{ display: "flex", gap: 6, margin: "10px 0" }}>
-        <button onClick={() => setTab("trade")} style={tabBtn("trade")}>Live Trade</button>
-        <button onClick={() => setTab("real")} style={tabBtn("real")}>Trade Real</button>
+    <main style={{ maxWidth: 500, margin: "0 auto", background: "#0a0f1e", minHeight: "100vh", color: "white", fontFamily: "sans-serif", padding: 8 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <h1 style={{ fontSize: 19, margin: 0 }}>Kirimi FX - Chart Analysis</h1>
+        <span style={{ fontSize: 10, background: "#22c55e", padding: "3px 7px", borderRadius: 4, fontWeight: "bold" }}>LIVE</span>
       </div>
-      {tab === "trade" && <div>
-        <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 6 }}>{PAIRS.map(p => <button key={p.tv} onClick={() => { setPair(p.tv); setLabel(p.label); }} style={{ padding: "8px 12px", borderRadius: 20, border: "none", background: pair === p.tv ? "#2563eb" : "#1e293b", color: "white", fontWeight: "bold", whiteSpace: "nowrap" as any }}>{p.label}</button>)}</div>
-        <div style={{ background: "#111827", borderRadius: 12, padding: 10 }}>
-          <b>{label} - LIVE TradingView</b>
-          <iframe key={pair} src={"https://s.tradingview.com/widgetembed/?symbol=" + pair + "&interval=1&theme=dark&style=1"} style={{ width: "100%", height: 380, border: "none", borderRadius: 8, marginTop: 8 }} />
-          <p style={{ fontSize: 11, color: "#aaa", textAlign: "center" }}>Live chart by TradingView - Pinch to zoom</p>
-          <p>Amount: <b>${amount}</b></p>
-          <div style={{ display: "flex", gap: 6 }}>{[5, 10, 25, 50].map(a => <button key={a} onClick={() => setAmount(a)} style={{ flex: 1, padding: 10, borderRadius: 8, border: "none", background: amount === a ? "#eab308" : "#222", color: amount === a ? "black" : "white", fontWeight: "bold" }}>${a}</button>)}</div>
-          <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
-            <button onClick={() => trade("UP")} style={{ flex: 1, padding: 16, background: "#22c55e", border: "none", borderRadius: 12, color: "white", fontWeight: "bold", fontSize: 18 }}>UP</button>
-            <button onClick={() => trade("DOWN")} style={{ flex: 1, padding: 16, background: "#e11d48", border: "none", borderRadius: 12, color: "white", fontWeight: "bold", fontSize: 18 }}>DOWN</button>
-          </div>
-          <button onClick={() => setTab("real")} style={{ width: "100%", marginTop: 8, padding: 13, background: "#eab308", border: "none", borderRadius: 10, color: "black", fontWeight: "bold" }}>Trade This LIVE with Real Money</button>
-        </div>
+      <p style={{ margin: "4px 0 8px", fontSize: 12, color: "#aaa" }}>{label} - {TFS.find(t => t.v === tf)?.l} - {STYLES.find(s => s.v === style)?.l} - Nairobi Time</p>
+      {showTools && <div>
+        <p style={{ margin: "6px 0 4px", fontSize: 12, color: "#eab308", fontWeight: "bold" }}>PAIR - Tap to change chart:</p>
+        <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 6 }}>{PAIRS.map(p => <button key={p.tv} onClick={() => { setPair(p.tv); setLabel(p.label); }} style={{ padding: "9px 13px", borderRadius: 20, border: "none", background: pair === p.tv ? "#2563eb" : "#1e293b", color: "white", fontWeight: "bold", whiteSpace: "nowrap" as any, fontSize: 13 }}>{p.label}</button>)}</div>
+        <p style={{ margin: "6px 0 4px", fontSize: 12, color: "#eab308", fontWeight: "bold" }}>TIMEFRAME:</p>
+        <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 6 }}>{TFS.map(t => <button key={t.v} onClick={() => setTf(t.v)} style={{ padding: "9px 14px", borderRadius: 10, border: "none", background: tf === t.v ? "#eab308" : "#1e293b", color: tf === t.v ? "black" : "white", fontWeight: "bold" }}>{t.l}</button>)}</div>
+        <p style={{ margin: "6px 0 4px", fontSize: 12, color: "#eab308", fontWeight: "bold" }}>CHART TYPE:</p>
+        <div style={{ display: "flex", gap: 6 }}>{STYLES.map(s => <button key={s.v} onClick={() => setStyle(s.v)} style={{ flex: 1, padding: 9, borderRadius: 10, border: "none", background: style === s.v ? "#22c55e" : "#1e293b", color: "white", fontWeight: "bold", fontSize: 13 }}>{s.l}</button>)}</div>
       </div>}
-      {tab === "real" && <div>
-        <h3>Trade Real - Licensed Brokers</h3>
-        {BROKERS.map((b, i) => <div key={i} style={{ background: "#111827", borderRadius: 12, padding: 14, marginBottom: 10, borderLeft: "4px solid " + b.color }}><h3 style={{ margin: "0 0 4px" }}>{b.name}</h3><p style={{ margin: "0 0 10px", fontSize: 13 }}>{b.desc}</p><a href={b.link} target="_blank" style={{ display: "block", textAlign: "center", background: b.color, color: "white", padding: 13, borderRadius: 10, fontWeight: "bold", textDecoration: "none" }}>Open {b.name}</a></div>)}
-      </div>}
-      <p style={{ fontSize: 11, color: "#aaa", textAlign: "center" }}>Live chart by TradingView. Demo in app. Real via broker.</p>
+      <button onClick={() => setShowTools(!showTools)} style={{ width: "100%", margin: "10px 0 8px", padding: 10, background: "#333", border: "none", borderRadius: 10, color: "white", fontWeight: "bold" }}>{showTools ? "Hide Tools - Full Chart" : "Show Tools - Change Pair / Time"}</button>
+      <div style={{ background: "#000", borderRadius: 12, overflow: "hidden" }}>
+        <iframe key={pair + tf + style} src={src} style={{ width: "100%", height: showTools ? 480 : 620, border: "none", display: "block" }} />
+      </div>
+      <div style={{ background: "#111827", borderRadius: 10, padding: 10, marginTop: 8, fontSize: 12 }}>
+        <b>How to Analyse like a Pro:</b><br />
+        1. Start on <b>1D / 4H</b> - See trend (Up or Down?)<br />
+        2. Go to <b>15m / 5m</b> - Find entry<br />
+        3. Use TradingView tools on left - Draw trendline, Support / Resistance<br />
+        4. Pinch to zoom, drag to move chart<br />
+        5. Tap chart top - Add RSI, MA, Bollinger
+      </div>
+      <a href="https://track.deriv.com/_YOUR_ID_/link" target="_blank" style={{ display: "block", textAlign: "center", background: "#eab308", color: "black", padding: 13, borderRadius: 10, fontWeight: "bold", textDecoration: "none", marginTop: 8 }}>Trade This Analysis on Deriv - Real Money</a>
+      <p style={{ fontSize: 11, color: "#aaa", textAlign: "center" }}>Live chart by TradingView. Analysis only, not financial advice.</p>
     </main>
   );
 }
