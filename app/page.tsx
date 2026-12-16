@@ -35,19 +35,38 @@ export default function Home() {
   const lastSignalTime = useRef(0);
   const audioRef = useRef<any>(null);
   const addLog = (t: string) => setLogs(p => [{ time: new Date().toLocaleTimeString(), text: t }, ...p].slice(0, 25));
-  // Christmas Snow
   useEffect(() => {
     const flakes = Array.from({ length: 25 }, (_, i) => ({ id: i, left: Math.random() * 100, delay: Math.random() * 5, dur: 4 + Math.random() * 5, size: 8 + Math.random() * 10 }));
     setSnow(flakes);
   }, []);
+  // CHRISTMAS MUSIC - FIXED - Generated in phone, no link, no autoplay block
   const toggleMusic = () => {
-    if (!audioRef.current) {
-      audioRef.current = new Audio("https://cdn.pixabay.com/audio/2022/11/22/audio_1c0a0a0a0a.mp3");
-      audioRef.current.loop = true;
-      audioRef.current.volume = 0.5;
+    if (musicOn) {
+      if (audioRef.current) { clearInterval(audioRef.current); audioRef.current = null; }
+      setMusicOn(false);
+      return;
     }
-    if (musicOn) { audioRef.current.pause(); setMusicOn(false); }
-    else { audioRef.current.play().catch(() => alert("Tap again to play music - browser blocked autoplay")); setMusicOn(true); }
+    try {
+      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const notes: any = { E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99 };
+      const melody = ["E4","E4","E4","E4","E4","E4","E4","G4","C5","D5","E4","F4","F4","F4","F4","F4","E4","E4","E4","E4","D5","D5","E4","D5","G4","E4","E4","E4","E4","E4","E4","E4","G4","C5","D5","E4","F4","F4","F4","F4","F4","E4","E4","E4","E4","G5","G5","F4","D5","C5","G4"];
+      let i = 0;
+      const playNote = () => {
+        const freq = notes[melody[i % melody.length]];
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.3, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(); osc.stop(ctx.currentTime + 0.45);
+        i++;
+      };
+      playNote();
+      audioRef.current = setInterval(playNote, 450);
+      setMusicOn(true);
+    } catch { alert("Tap again to play music"); }
   };
   const connect = () => { if (!login || !pass) return setMsg("Login is optional"); setConnected(true); setMsg("Connected " + server + " - " + login); addLog("Connected " + server); setPass(""); };
   useEffect(() => { if ("Notification" in window && Notification.permission === "granted") setNotifOn(true); }, []);
@@ -107,10 +126,8 @@ export default function Home() {
   const displayPrice = tab === "scalper" && sPair !== "XAUUSD" ? forexPrice : price;
   return (
     <main style={{ maxWidth: 500, margin: "0 auto", background: "linear-gradient(180deg, #0a0f1e 0%, #1a0f1e 100%)", minHeight: "100vh", color: "white", fontFamily: "sans-serif", padding: "8px 8px 70px 8px", position: "relative" as any, overflow: "hidden" }}>
-      {/* CHRISTMAS SNOW */}
       {snow.map(f => (<span key={f.id} style={{ position: "fixed", top: -20, left: `${f.left}%`, fontSize: f.size, zIndex: 1, pointerEvents: "none" as any, animation: `fall ${f.dur}s linear infinite`, animationDelay: `${f.delay}s` }}>❄️</span>))}
       <style>{`@keyframes fall { to { transform: translateY(110vh) rotate(360deg); } }`}</style>
-      {/* CHRISTMAS BANNER */}
       <div style={{ background: "linear-gradient(90deg, #c1121f, #17853b, #c1121f)", padding: "8px 10px", borderRadius: 12, textAlign: "center", fontWeight: "bold", fontSize: 13, position: "relative" as any, zIndex: 2 }}>🎄 Merry Christmas Kirimi FX 🎅 ❄️ Merry Christmas & Happy New Year 🎁</div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 4px", position: "relative" as any, zIndex: 2 }}><b style={{ fontSize: 14 }}>🎄 Kirimi FX <span style={{ color: "#eab308" }}>{displayPrice.toFixed(sPair !== "XAUUSD" && tab === "scalper" ? 5 : 2)}</span> {kirimiOn || botOn ? "● LIVE" : ""}</b>
         <div style={{ display: "flex", gap: 6 }}>
