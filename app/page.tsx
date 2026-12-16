@@ -1,179 +1,107 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
-
-export default function Game() {
+import { useRef, useState, useEffect } from "react";
+export default function Home() {
   const canvasRef = useRef<any>(null);
   const [started, setStarted] = useState(false);
+  const [crashed, setCrashed] = useState(false);
   const [cam, setCam] = useState("chase");
   const [control, setControl] = useState("joystick");
   const [speed, setSpeed] = useState(0);
   const [tiltOn, setTiltOn] = useState(false);
-  const [crashed, setCrashed] = useState(false);
-
   const car = useRef({ x: 1000, y: 1000, angle: 0, speed: 0 });
-  const steer = useRef(0);
-  const gas = useRef(0);
   const keys = useRef({ up: false, down: false, left: false, right: false });
   const joy = useRef({ x: 0, y: 0 });
-  const camRef = useRef("chase");
-  const controlRef = useRef("joystick");
-  camRef.current = cam;
-  controlRef.current = control;
-
+  const steer = useRef(0);
+  const gas = useRef(0);
+  const tilt = useRef({ x: 0, y: 0 });
   useEffect(() => {
-    if (control !== "tilt" || !tiltOn) return;
-    const fn = (e: any) => {
-      steer.current = Math.max(-1, Math.min(1, (e.gamma || 0) / 20));
-      gas.current = Math.max(-0.5, Math.min(1, ((e.beta || 0) - 30) / 30));
-    };
-    window.addEventListener("deviceorientation", fn);
-    return () => window.removeEventListener("deviceorientation", fn);
-  }, [control, tiltOn]);
-
-  useEffect(() => {
-    const d = (e: any) => {
-      if (e.key === "ArrowUp" || e.key === "w") keys.current.up = true;
-      if (e.key === "ArrowDown" || e.key === "s") keys.current.down = true;
-      if (e.key === "ArrowLeft" || e.key === "a") keys.current.left = true;
-      if (e.key === "ArrowRight" || e.key === "d") keys.current.right = true;
-    };
-    const u = (e: any) => {
-      if (e.key === "ArrowUp" || e.key === "w") keys.current.up = false;
-      if (e.key === "ArrowDown" || e.key === "s") keys.current.down = false;
-      if (e.key === "ArrowLeft" || e.key === "a") keys.current.left = false;
-      if (e.key === "ArrowRight" || e.key === "d") keys.current.right = false;
-    };
-    window.addEventListener("keydown", d);
-    window.addEventListener("keyup", u);
-    return () => { window.removeEventListener("keydown", d); window.removeEventListener("keyup", u); };
+    const kd = (e: any) => { if (e.key === "ArrowUp" || e.key === "w") keys.current.up = true; if (e.key === "ArrowDown" || e.key === "s") keys.current.down = true; if (e.key === "ArrowLeft" || e.key === "a") keys.current.left = true; if (e.key === "ArrowRight" || e.key === "d") keys.current.right = true; };
+    const ku = (e: any) => { if (e.key === "ArrowUp" || e.key === "w") keys.current.up = false; if (e.key === "ArrowDown" || e.key === "s") keys.current.down = false; if (e.key === "ArrowLeft" || e.key === "a") keys.current.left = false; if (e.key === "ArrowRight" || e.key === "d") keys.current.right = false; };
+    const onOri = (e: any) => { tilt.current.x = (e.gamma || 0) / 30; tilt.current.y = (e.beta || 0) / 30; };
+    window.addEventListener("keydown", kd); window.addEventListener("keyup", ku); window.addEventListener("deviceorientation", onOri);
+    return () => { window.removeEventListener("keydown", kd); window.removeEventListener("keyup", ku); window.removeEventListener("deviceorientation", onOri); };
   }, []);
-
   useEffect(() => {
     if (!started || crashed) return;
-    let raf: any;
+    let raf: number;
+    const cv = canvasRef.current; if (!cv) return;
+    const ctx = cv.getContext("2d");
+    const buildings = Array.from({ length: 60 }, (_, i) => ({ x: (i * 317) % 2000, y: (i * 541) % 2000, w: 80 + (i % 4) * 20, h: 80 + (i % 3) * 30, c: ["#444", "#555", "#666", "#7a5a2a", "#2a4a6a"][i % 5] }));
+    const trees = Array.from({ length: 40 }, (_, i) => ({ x: (i * 173) % 2000, y: (i * 389) % 2000 }));
     const loop = () => {
-      const canvas = canvasRef.current;
-      const ctx = canvas.getContext("2d");
       const c = car.current;
-      const ct = controlRef.current;
-
-      if (ct === "arrows") {
-        if (keys.current.left) steer.current = -1;
-        else if (keys.current.right) steer.current = 1;
-        else steer.current *= 0.8;
-        if (keys.current.up) gas.current = 1;
-        else if (keys.current.down) gas.current = -0.6;
-        else gas.current *= 0.9;
+      let acc = 0, turn = 0;
+      if (control === "joystick") { acc = -joy.current.y; turn = joy.current.x; }
+      else if (control === "arrows" || control === "wheel") {
+        if (keys.current.up) acc = 1; if (keys.current.down) acc = -0.6;
+        if (keys.current.left) turn = -1; if (keys.current.right) turn = 1;
+        if (control === "wheel") { turn = steer.current; acc = gas.current; }
+      } else if (control === "tilt") { turn = Math.max(-1, Math.min(1, tilt.current.x)); acc = Math.max(-0.5, Math.min(1, -tilt.current.y + 0.3)); }
+      if (control === "wheel") { gas.current *= 0.98; }
+      c.speed += acc * 0.35; c.speed *= 0.985; if (c.speed > 9) c.speed = 9; if (c.speed < -3) c.speed = -3;
+      c.angle += turn * 0.06 * (c.speed / 5); c.x += Math.sin(c.angle) * c.speed; c.y -= Math.cos(c.angle) * c.speed;
+      if (c.x < 20) c.x = 20; if (c.x > 1980) c.x = 1980; if (c.y < 20) c.y = 20; if (c.y > 1980) c.y = 1980;
+      let hit = false;
+      for (const b of buildings) { if (c.x > b.x && c.x < b.x + b.w && c.y > b.y && c.y < b.y + b.h) hit = true; }
+      if (hit && Math.abs(c.speed) > 4) { setCrashed(true); return; }
+      if (hit) { c.speed = 0; c.x -= Math.sin(c.angle) * 8; c.y += Math.cos(c.angle) * 8; }
+      setSpeed(Math.round(Math.abs(c.speed) * 18));
+      ctx.fillStyle = "#2e7d32"; ctx.fillRect(0, 0, 400, 700);
+      const camX = cam === "top" ? 1000 : c.x, camY = cam === "top" ? 1000 : c.y;
+      const zoom = cam === "top" ? 0.18 : 1;
+      ctx.save(); ctx.translate(200, 350); ctx.scale(zoom, zoom); if (cam !== "top") ctx.rotate(-c.angle); ctx.translate(-camX, -camY);
+      ctx.fillStyle = "#555"; ctx.fillRect(0, 0, 2000, 2000);
+      ctx.fillStyle = "#333"; for (let i = 0; i <= 2000; i += 250) { ctx.fillRect(i, 0, 50, 2000); ctx.fillRect(0, i, 2000, 50); }
+      ctx.fillStyle = "yellow"; for (let i = 0; i <= 2000; i += 250) { for (let y = 0; y < 2000; y += 30) ctx.fillRect(i + 22, y, 6, 15); }
+      ctx.fillStyle = "#eab308"; ctx.fillRect(850, 850, 300, 200); ctx.fillStyle = "white"; ctx.font = "bold 28px sans-serif"; ctx.textAlign = "center"; ctx.fillText("⛽ PETROL", 1000, 950); ctx.fillText("STATION", 1000, 980);
+      for (const b of buildings) { ctx.fillStyle = b.c; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = "rgba(255,255,255,0.25)"; for (let wx = 8; wx < b.w - 8; wx += 18) for (let wy = 8; wy < b.h - 8; wy += 18) ctx.fillRect(b.x + wx, b.y + wy, 8, 8); }
+      for (const t of trees) { ctx.fillStyle = "#14532d"; ctx.beginPath(); ctx.arc(t.x, t.y, 18, 0, Math.PI * 2); ctx.fill(); }
+      ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.angle);
+      ctx.fillStyle = "#e11d48"; ctx.fillRect(-14, -28, 28, 56); ctx.fillStyle = "#111"; ctx.fillRect(-14, -20, 28, 10); ctx.fillRect(-14, 10, 28, 10); ctx.fillStyle = "#93c5fd"; ctx.fillRect(-12, -8, 24, 14);
+      ctx.restore();
+      ctx.restore();      if (cam === "cockpit") {
+        ctx.fillStyle = "#1a1a1a"; ctx.fillRect(0, 520, 400, 180);
+        ctx.fillStyle = "#333"; ctx.beginPath(); ctx.arc(200, 620, 85, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(200, 620, 70, 0, Math.PI * 2); ctx.fill();
+        ctx.save(); ctx.translate(200, 620); ctx.rotate(steer.current * 1.2 + c.angle * 0.1); ctx.fillStyle = "#888"; ctx.fillRect(-70, -6, 140, 12); ctx.fillRect(-6, -70, 12, 140); ctx.restore();
+        ctx.font = "38px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("✋", 162 + steer.current * 12, 635);
+        ctx.fillText("🤚", 218 + steer.current * 12, 635);
       }
-      if (ct === "joystick") { steer.current = joy.current.x * 2; gas.current = -joy.current.y * 2; }
-      if (ct === "wheel") { gas.current = 0.9; }
-
-      c.speed += gas.current * 0.35;
-      c.speed *= 0.985;
-      if (c.speed > 90) c.speed = 90;
-      if (c.speed < -25) c.speed = -25;
-      c.angle += steer.current * (c.speed / 50) * 0.06;
-      c.x += Math.sin(c.angle) * c.speed / 10;
-      c.y -= Math.cos(c.angle) * c.speed / 10;
-      if (c.x < 0) c.x = 0;
-      if (c.x > 2000) c.x = 2000;
-      if (c.y < 0) c.y = 0;
-      if (c.y > 2000) c.y = 2000;
-      setSpeed(Math.abs(Math.floor(c.speed * 2)));
-
-      const camX = c.x - 200;
-      const camY = c.y - 350;
-      const curCam = camRef.current;
-
-      ctx.clearRect(0, 0, 400, 700);
-      ctx.fillStyle = "#3a3a3a";
-      ctx.fillRect(0, 0, 400, 700);
-
-      // GTA CITY - roads every 400px
-      for (let gx = 0; gx < 6; gx++) {
-        const rx = gx * 400 - camX;
-        ctx.fillStyle = "#222";
-        ctx.fillRect(rx, 0, 100, 700);
-        ctx.fillStyle = "#facc15";
-        for (let y = 0; y < 700; y += 60) ctx.fillRect(rx + 48, y, 4, 30);
-      }
-      for (let gy = 0; gy < 6; gy++) {
-        const ry = gy * 400 - camY;
-        ctx.fillStyle = "#222";
-        ctx.fillRect(0, ry, 400, 100);
-        ctx.fillStyle = "#fff";
-        for (let x = 0; x < 400; x += 60) ctx.fillRect(x, ry + 48, 30, 4);
-      }
-
-      // Buildings - blocks between roads
-      for (let bx = 0; bx < 5; bx++) {
-        for (let by = 0; by < 5; by++) {
-          const wx = bx * 400 + 120;
-          const wy = by * 400 + 120;
-          const sx = wx - camX;
-          const sy = wy - camY;
-          if (sx < -200 || sx > 500 || sy < -200 || sy > 800) continue;
-          const colors = ["#7a5a2a", "#2a5a7a", "#7a2a5a", "#5a7a2a", "#8a8a8a"];
-          ctx.fillStyle = colors[(bx + by) % 5];
-          ctx.fillRect(sx, sy, 180, 180);
-          ctx.fillStyle = "rgba(255,255,0,0.7)";
-          for (let wy2 = 0; wy2 < 4; wy2++) for (let wx2 = 0; wx2 < 4; wx2++) ctx.fillRect(sx + 15 + wx2 * 40, sy + 15 + wy2 * 40, 18, 18);
-          ctx.fillStyle = "#fff";
-          ctx.font = "bold 12px sans-serif";
-          ctx.textAlign = "center";
-          ctx.fillText("CITY", sx + 90, sy + 95);
-        }
-      }
-
-      // Trees / parks
-      ctx.font = "28px sans-serif";
-      ctx.fillText("🌳", 300 - camX, 300 - camY);
-      ctx.fillText("🌳", 1500 - camX, 1100 - camY);
-      ctx.fillText("⛽", 1100 - camX, 1100 - camY);
-
-      // CAR + CAMERA
-      if (curCam === "top") {
-        ctx.save();
-        ctx.translate(200, 350);
-        ctx.rotate(c.angle);
-        ctx.font = "48px sans-serif";
-        ctx.fillText("🚙", 0, 16);
-        ctx.restore();
-      } else if (curCam === "chase") {
-        ctx.save();
-        ctx.translate(200, 420);
-        ctx.rotate(c.angle * 0.1);
-        ctx.font = "70px sans-serif";
-        ctx.fillText("🚙", 0, 24);
-        ctx.restore();
-      } else {
-        // COCKPIT - inside car, hands + steering
-        ctx.fillStyle = "#0a0a0a";
-        ctx.fillRect(0, 480, 400, 220);
-        ctx.fillStyle = "#222";
-        ctx.fillRect(0, 480, 400, 16);
-        ctx.fillStyle = "#333";
-        ctx.fillRect(30, 500, 340, 60);
-        ctx.fillStyle = "#22c55e";
-        ctx.font = "bold 16px sans-serif";
-        ctx.textAlign = "left";
-        ctx.fillText("SPEED " + Math.abs(Math.floor(c.speed * 2)) + " km/h", 50, 535);
-        ctx.fillStyle = "#facc15";
-        ctx.fillText("GTA CITY", 260, 535);
-        ctx.save();
-        ctx.translate(200, 640);
-        ctx.rotate(steer.current * 0.9);
-        ctx.strokeStyle = "#fff";
-        ctx.lineWidth = 7;
-        ctx.beginPath();
-        ctx.arc(0, 0, 45, 0, Math.PI * 2);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(0, 0); ctx.lineTo(0, -45);
-        ctx.moveTo(0, 0); ctx.lineTo(-32, 32);
-        ctx.moveTo(0, 0); ctx.lineTo(32, 32);
-        ctx.stroke();
-        ctx.restore();
-        ctx.font = "30px sans-serif";
-        ctx.textAlign = "center";
-        ctx.fillText("✋", 162 + steer
+      ctx.fillStyle = "rgba(0,0,0,0.75)"; ctx.fillRect(10, 10, 100, 100); ctx.fillStyle = "#fff"; ctx.font = "10px sans-serif"; ctx.textAlign = "left"; ctx.fillText("GTA MAP", 14, 22); ctx.fillStyle = "red"; ctx.beginPath(); ctx.arc(10 + (c.x / 2000) * 100, 10 + (c.y / 2000) * 100, 5, 0, Math.PI * 2); ctx.fill();
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [started, crashed]);
+  const start = () => { car.current = { x: 1000, y: 1000, angle: 0, speed: 0 }; setCrashed(false); setStarted(true); };
+  const askTilt = async () => { try { const DOE: any = DeviceOrientationEvent; if (DOE && DOE.requestPermission) { const r = await DOE.requestPermission(); if (r === "granted") setTiltOn(true); } else setTiltOn(true); } catch { setTiltOn(true); } setControl("tilt"); };
+  const onWheel = (e: any) => { const x = e.touches ? e.touches[0].clientX : e.clientX; const r = e.currentTarget.getBoundingClientRect(); steer.current = Math.max(-1, Math.min(1, ((x - r.left) / r.width - 0.5) * 2)); gas.current = 0.9; };
+  const onJoy = (e: any) => { const t = e.touches[0]; const r = e.currentTarget.getBoundingClientRect(); joy.current.x = Math.max(-1, Math.min(1, ((t.clientX - r.left) / r.width - 0.5) * 2)); joy.current.y = Math.max(-1, Math.min(1, ((t.clientY - r.top) / r.height - 0.5) * 2)); };
+  const camBtn = (v: string) => ({ flex: 1, padding: 10, borderRadius: 8, border: "none", background: cam === v ? "#e11d48" : "#333", color: "white", fontWeight: "bold" as any });
+  const ctlBtn = (v: string) => ({ flex: 1, padding: 10, borderRadius: 8, border: "none", background: control === v ? "#22c55e" : "#333", color: "white", fontWeight: "bold" as any });
+  return (
+    <main style={{ maxWidth: 460, margin: "0 auto", padding: 8, background: "#111", minHeight: "100vh", color: "white", fontFamily: "sans-serif" }}>
+      <h1 style={{ textAlign: "center", fontSize: 20, margin: 4 }}>🏙️ Kirimi GTA - Off-Road City</h1>
+      <p style={{ textAlign: "center", margin: 4 }}>Speed: <b>{speed} km/h</b> | Portrait | Open City</p>
+      <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
+        <button onClick={() => setCam("chase")} style={camBtn("chase")}>📷 Chase</button>
+        <button onClick={() => setCam("top")} style={camBtn("top")}>🗺️ Top</button>
+        <button onClick={() => setCam("cockpit")} style={camBtn("cockpit")}>🚗 Cockpit</button>
+      </div>
+      <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
+        <button onClick={() => setControl("joystick")} style={ctlBtn("joystick")}>🕹️ Joy</button>
+        <button onClick={() => setControl("arrows")} style={ctlBtn("arrows")}>⬆️ Arrows</button>
+        <button onClick={() => setControl("wheel")} style={ctlBtn("wheel")}>🎡 Wheel</button>
+        <button onClick={askTilt} style={ctlBtn("tilt")}>📱 Tilt {tiltOn ? "ON" : ""}</button>
+      </div>
+      <canvas ref={canvasRef} width={400} height={700} style={{ width: "100%", height: "62vh", borderRadius: 12, background: "#333", border: "2px solid #444" }} />
+      {(!started || crashed) && <button onClick={start} style={{ width: "100%", padding: 16, background: "#e11d48", color: "white", border: "none", borderRadius: 10, fontWeight: "bold", fontSize: 18, marginTop: 8 }}>{crashed ? "💥 CRASHED - Respawn" : "▶️ START GTA CITY"}</button>}
+      {started && !crashed && control === "joystick" && (<div onTouchMove={onJoy} onTouchEnd={() => { joy.current = { x: 0, y: 0 }; }} style={{ margin: "10px auto", background: "#222", borderRadius: "50%", width: 130, height: 130, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 38, touchAction: "none" }}>🕹️</div>)}
+      {started && !crashed && control === "arrows" && (<div style={{ textAlign: "center", marginTop: 10 }}><button onTouchStart={() => keys.current.up = true} onTouchEnd={() => keys.current.up = false} style={{ padding: "14px 30px", fontSize: 22, borderRadius: 10, border: "none", background: "#333", color: "white" }}>⬆️</button><div style={{ display: "flex", gap: 8, justifyContent: "center", marginTop: 8 }}><button onTouchStart={() => keys.current.left = true} onTouchEnd={() => keys.current.left = false} style={{ padding: "14px 22px", fontSize: 22, borderRadius: 10, border: "none", background: "#333", color: "white" }}>⬅️</button><button onTouchStart={() => keys.current.down = true} onTouchEnd={() => keys.current.down = false} style={{ padding: "14px 22px", fontSize: 22, borderRadius: 10, border: "none", background: "#333", color: "white" }}>⬇️</button><button onTouchStart={() => keys.current.right = true} onTouchEnd={() => keys.current.right = false} style={{ padding: "14px 22px", fontSize: 22, borderRadius: 10, border: "none", background: "#333", color: "white" }}>➡️</button></div></div>)}
+      {started && !crashed && control === "wheel" && (<div onTouchMove={onWheel} onMouseMove={(e: any) => { if (e.buttons === 1) onWheel(e); }} style={{ marginTop: 10, background: "#222", borderRadius: 50, height: 110, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 70, touchAction: "none" }}><span style={{ display: "inline-block", transform: "rotate(" + steer.current * 90 + "deg)" }}>🎡</span></div>)}
+      {started && !crashed && control === "tilt" && <p style={{ textAlign: "center", background: "#222", padding: 12, borderRadius: 10 }}>📱 Tilt phone to steer + drive! {tiltOn ? "ON" : "Tap Tilt to allow"}</p>}
+      <p style={{ textAlign: "center", fontSize: 12, color: "#aaa" }}>Portrait GTA City: Buildings, Roads, Petrol Station ⛽ | Cockpit = Hands + Steering Wheel</p>
+    </main>
+  );
+}
