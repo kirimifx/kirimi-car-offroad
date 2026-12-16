@@ -23,6 +23,7 @@ export default function Home() {
   const [priceSource, setPriceSource] = useState("Live Market");
   const [notifOn, setNotifOn] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
+  const [songIndex, setSongIndex] = useState(0);
   const [snow, setSnow] = useState<any[]>([]);
   const priceRef = useRef(3658.00);
   const forexRef = useRef(1.0668);
@@ -35,43 +36,36 @@ export default function Home() {
   const lastSignalTime = useRef(0);
   const audioRef = useRef<any>(null);
   const addLog = (t: string) => setLogs(p => [{ time: new Date().toLocaleTimeString(), text: t }, ...p].slice(0, 25));
+  // REAL CHRISTMAS SONGS - Real Instruments
+  const SONGS = [
+    { name: "🎄 Jingle Bells - Real", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Jingle%20Bells.mp3" },
+    { name: "🎅 Deck The Halls - Real", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deck%20the%20Halls.mp3" },
+    { name: "🎁 We Wish You A Merry Christmas", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/We%20Wish%20You%20a%20Merry%20Christmas.mp3" },
+    { name: "❄️ Jingle Bells 2 - Jazzy", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Jingle%20Bells%207.mp3" },
+  ];
   useEffect(() => {
     const flakes = Array.from({ length: 25 }, (_, i) => ({ id: i, left: Math.random() * 100, delay: Math.random() * 5, dur: 4 + Math.random() * 5, size: 8 + Math.random() * 10 }));
     setSnow(flakes);
   }, []);
-  // CHRISTMAS MUSIC - FIXED - Generated in phone, no link, no autoplay block
-  const toggleMusic = () => {
-    if (musicOn) {
-      if (audioRef.current) { clearInterval(audioRef.current); audioRef.current = null; }
-      setMusicOn(false);
-      return;
-    }
-    try {
-      const ctx = new (window.AudioContext || (window as any).webkitAudioContext)();
-      const notes: any = { E4: 329.63, F4: 349.23, G4: 392.00, A4: 440.00, B4: 493.88, C5: 523.25, D5: 587.33, E5: 659.25, G5: 783.99 };
-      const melody = ["E4","E4","E4","E4","E4","E4","E4","G4","C5","D5","E4","F4","F4","F4","F4","F4","E4","E4","E4","E4","D5","D5","E4","D5","G4","E4","E4","E4","E4","E4","E4","E4","G4","C5","D5","E4","F4","F4","F4","F4","F4","E4","E4","E4","E4","G5","G5","F4","D5","C5","G4"];
-      let i = 0;
-      const playNote = () => {
-        const freq = notes[melody[i % melody.length]];
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "triangle";
-        osc.frequency.value = freq;
-        gain.gain.setValueAtTime(0.3, ctx.currentTime);
-        gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.4);
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(); osc.stop(ctx.currentTime + 0.45);
-        i++;
-      };
-      playNote();
-      audioRef.current = setInterval(playNote, 450);
-      setMusicOn(true);
-    } catch { alert("Tap again to play music"); }
+  // REAL MUSIC PLAYER
+  const playSong = (idx: number) => {
+    if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; }
+    const a = new Audio(SONGS[idx].url);
+    a.loop = true;
+    a.volume = 0.8;
+    a.play().then(() => { setMusicOn(true); setSongIndex(idx); }).catch(() => alert("Tap again - browser needs one tap to allow music"));
+    a.onended = () => { playSong((idx + 1) % SONGS.length); };
+    audioRef.current = a;
   };
+  const toggleMusic = () => {
+    if (musicOn) { if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; } setMusicOn(false); return; }
+    playSong(songIndex);
+  };
+  const nextSong = () => { const n = (songIndex + 1) % SONGS.length; playSong(n); };
   const connect = () => { if (!login || !pass) return setMsg("Login is optional"); setConnected(true); setMsg("Connected " + server + " - " + login); addLog("Connected " + server); setPass(""); };
   useEffect(() => { if ("Notification" in window && Notification.permission === "granted") setNotifOn(true); }, []);
   const enableNotif = async () => { if (!("Notification" in window)) return alert("Use Chrome"); const p = await Notification.requestPermission(); if (p === "granted") { setNotifOn(true); alert("✅ Pop ON"); } else alert("Please Allow"); };
-  const popSignal = (s: any) => { const text = `${s.dir} XAUUSD @ ${s.entry.toFixed(2)} TP ${s.tp.toFixed(2)} SL ${s.sl.toFixed(2)}`; try { if ("Notification" in window && Notification.permission === "granted") { const n = new Notification("🔔 KIRIMISCALPER 🎄", { body: text, requireInteraction: true }); n.onclick = () => { window.focus(); setTab("signals"); n.close(); }; } } catch {} try { if (navigator.vibrate) navigator.vibrate([500,200,500,200,500]); } catch {} try { const a = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg"); a.play(); } catch {} };
+  const popSignal = (s: any) => { const text = `${s.dir} XAUUSD @ ${s.entry.toFixed(2)} TP ${s.tp.toFixed(2)} SL ${s.sl.toFixed(2)}`; try { if ("Notification" in window && Notification.permission === "granted") { const n = new Notification("🔔 KIRIMISCALPER 🎄", { body: text, requireInteraction: true }); n.onclick = () => { window.focus(); setTab("signals"); n.close(); }; } } catch {} try { if (navigator.vibrate) navigator.vibrate([500,200,500,200,500]); } catch {} };
   const copyOne = (s: any) => { const txt = `${s.dir} XAUUSD @ ${s.entry.toFixed(2)} TP ${s.tp.toFixed(2)} SL ${s.sl.toFixed(2)} Lot ${lot}`; navigator.clipboard?.writeText(txt); alert("Copied!\n" + txt); };
   const pushGold = (p: number, src: string) => { priceRef.current = p; setPrice(p); setPriceSource(src); historyRef.current.push(p); if (historyRef.current.length > 200) historyRef.current.shift(); tickRef.current++; if (tickRef.current % 3 === 0) { const slice = historyRef.current.slice(-3); candlesRef.current.push({ open: slice[0], high: Math.max(...slice), low: Math.min(...slice), close: slice[slice.length-1] }); if (candlesRef.current.length > 50) candlesRef.current.shift(); } };
   const pushForex = (p: number, src: string) => { forexRef.current = p; setForexPrice(p); forexHistRef.current.push(p); if (forexHistRef.current.length > 200) forexHistRef.current.shift(); if (forexHistRef.current.length % 3 === 0) { const slice = forexHistRef.current.slice(-3); forexCandlesRef.current.push({ open: slice[0], high: Math.max(...slice), low: Math.min(...slice), close: slice[slice.length-1] }); if (forexCandlesRef.current.length > 50) forexCandlesRef.current.shift(); } };
@@ -131,10 +125,11 @@ export default function Home() {
       <div style={{ background: "linear-gradient(90deg, #c1121f, #17853b, #c1121f)", padding: "8px 10px", borderRadius: 12, textAlign: "center", fontWeight: "bold", fontSize: 13, position: "relative" as any, zIndex: 2 }}>🎄 Merry Christmas Kirimi FX 🎅 ❄️ Merry Christmas & Happy New Year 🎁</div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 4px", position: "relative" as any, zIndex: 2 }}><b style={{ fontSize: 14 }}>🎄 Kirimi FX <span style={{ color: "#eab308" }}>{displayPrice.toFixed(sPair !== "XAUUSD" && tab === "scalper" ? 5 : 2)}</span> {kirimiOn || botOn ? "● LIVE" : ""}</b>
         <div style={{ display: "flex", gap: 6 }}>
-          <button onClick={toggleMusic} style={{ padding: "5px 10px", background: musicOn ? "#c1121f" : "#333", color: "#fff", border: "none", borderRadius: 20, fontSize: 11, fontWeight: "bold" }}>{musicOn ? "🎵 Music ON - Tap to Stop" : "🎄 Play Christmas Music"}</button>
+          <button onClick={toggleMusic} style={{ padding: "5px 10px", background: musicOn ? "#c1121f" : "#333", color: "#fff", border: "none", borderRadius: 20, fontSize: 11, fontWeight: "bold" }}>{musicOn ? "🎵 Playing: " + SONGS[songIndex].name : "🎄 Play REAL Christmas Music"}</button>
           <button onClick={enableNotif} style={{ padding: "5px 10px", background: notifOn ? "#22c55e" : "#333", color: "#fff", border: "none", borderRadius: 20, fontSize: 11, fontWeight: "bold" }}>{notifOn ? "🔔 ON" : "🔕 OFF"}</button>
         </div>
       </div>
+      {musicOn && <div style={{ background: "#111827", padding: "8px 10px", borderRadius: 10, marginBottom: 6, display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative" as any, zIndex: 2 }}><span style={{ fontSize: 12 }}>🎵 Now Playing: <b>{SONGS[songIndex].name}</b></span><div style={{ display: "flex", gap: 6 }}><button onClick={nextSong} style={{ padding: "5px 10px", background: "#17853b", color: "#fff", border: "none", borderRadius: 15, fontSize: 11, fontWeight: "bold" }}>⏭️ Next Song</button><button onClick={toggleMusic} style={{ padding: "5px 10px", background: "#c1121f", color: "#fff", border: "none", borderRadius: 15, fontSize: 11, fontWeight: "bold" }}>⏹️ Stop</button></div></div>}
       {tab === "chart" && <div style={{ position: "relative" as any, zIndex: 2 }}>
         <div style={{ display: "flex", gap: 6, margin: "4px 0" }}>{["OANDA:EURUSD", "OANDA:GBPUSD", "OANDA:XAUUSD"].map(p => <button key={p} onClick={() => setPair(p)} style={{ padding: "6px 10px", borderRadius: 20, border: "none", background: pair === p ? "#c1121f" : "#1e293b", color: "white", fontWeight: "bold", fontSize: 11 }}>{p.split(":")[1]}</button>)}</div>
         <div style={{ background: "#000", borderRadius: 10, overflow: "hidden", border: "2px solid #eab308" }}><iframe key={pair + tf} src={chartUrl} style={{ width: "100%", height: "calc(100vh - 170px)", border: "none" }} /></div>
@@ -147,7 +142,7 @@ export default function Home() {
       </div>}
       {tab === "kirimi" && <div style={{ position: "relative" as any, zIndex: 2 }}>
         <div style={{ display: "flex", gap: 8 }}><div style={{ flex: 1, background: "#111827", padding: 10, borderRadius: 10 }}><p style={{ margin: 0, fontSize: 12, color: "#aaa" }}>Balance 🎁</p><b>${balance.toFixed(2)}</b></div><div style={{ flex: 1, background: "#111827", padding: 10, borderRadius: 10 }}><p style={{ margin: 0, fontSize: 12, color: "#aaa" }}>Live XAUUSD</p><b>{price.toFixed(2)}</b></div><div style={{ flex: 1, background: "#111827", padding: 10, borderRadius: 10 }}><p style={{ margin: 0, fontSize: 12, color: "#aaa" }}>Kirimi</p><b>{kirimiOn ? "ON 🎄" : "OFF"}</b></div></div>
-        <div style={{ background: "#065f46", padding: 10, borderRadius: 10, marginTop: 10, fontSize: 12 }}><b>Live:</b> {lastAnalysis}<br />Signals: {signalsList.length} | Pop: {notifOn ? "ON" : "OFF"} | Music: {musicOn ? "🎵 Playing" : "Off"}</div>
+        <div style={{ background: "#065f46", padding: 10, borderRadius: 10, marginTop: 10, fontSize: 12 }}><b>Live:</b> {lastAnalysis}<br />Signals: {signalsList.length} | Pop: {notifOn ? "ON" : "OFF"} | Music: {musicOn ? "🎵 " + SONGS[songIndex].name : "Off"}</div>
         <div style={{ background: "#111827", padding: 12, borderRadius: 12, marginTop: 10 }}><h3 style={{ margin: "0 0 8px" }}>Login Headway (OPTIONAL)</h3><input value={login} onChange={e => setLogin(e.target.value)} placeholder="Login - Optional" style={inp} /><input type="password" value={pass} onChange={e => setPass(e.target.value)} placeholder="Password - Optional" style={{ ...inp, marginTop: 8 }} /><select value={server} onChange={e => setServer(e.target.value)} style={{ ...inp, marginTop: 8 }}><option value="Headway-Demo">Headway-Demo</option><option value="Headway-Real">Headway-Real</option></select><button onClick={connect} style={{ width: "100%", marginTop: 8, padding: 13, background: connected ? "#22c55e" : "#2563eb", border: "none", borderRadius: 10, color: "white", fontWeight: "bold" }}>{connected ? "Connected " + login : "Save Login (Optional)"}</button><p style={{ fontSize: 12, textAlign: "center" }}>{msg}</p></div>
         <div style={{ background: "#111827", padding: 12, borderRadius: 12, marginTop: 10 }}><h3 style={{ margin: "0 0 8px" }}>🎅 KirimiScalper - NO LOGIN NEEDED</h3><p style={{ fontSize: 12 }}>Lot {lot} | TP 5 SL 5</p><div style={{ display: "flex", gap: 6 }}>{[0.01, 0.02, 0.05].map(l => <button key={l} onClick={() => setLot(l)} style={{ flex: 1, padding: 9, borderRadius: 8, border: "none", background: lot === l ? "#eab308" : "#222", color: lot === l ? "black" : "white", fontWeight: "bold" }}>{l}</button>)}</div>{!kirimiOn ? <button onClick={() => setKirimiOn(true)} style={{ width: "100%", marginTop: 10, padding: 15, background: "#17853b", border: "none", borderRadius: 10, color: "white", fontWeight: "bold" }}>🎄 START KIRIMISCALPER</button> : <button onClick={() => setKirimiOn(false)} style={{ width: "100%", marginTop: 10, padding: 15, background: "#c1121f", border: "none", borderRadius: 10, color: "white", fontWeight: "bold" }}>STOP</button>}</div>
         <div style={{ background: "#111827", padding: 12, borderRadius: 12, marginTop: 10 }}><h3 style={{ margin: "0 0 8px" }}>Log</h3>{logs.map((l, i) => <p key={i} style={{ fontSize: 12, margin: "5px 0" }}>{l.time} - {l.text}</p>)}</div>
