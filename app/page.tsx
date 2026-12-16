@@ -24,6 +24,7 @@ export default function Home() {
   const [notifOn, setNotifOn] = useState(false);
   const [musicOn, setMusicOn] = useState(false);
   const [songIndex, setSongIndex] = useState(0);
+  const [musicStatus, setMusicStatus] = useState("");
   const [snow, setSnow] = useState<any[]>([]);
   const priceRef = useRef(3658.00);
   const forexRef = useRef(1.0668);
@@ -36,32 +37,50 @@ export default function Home() {
   const lastSignalTime = useRef(0);
   const audioRef = useRef<any>(null);
   const addLog = (t: string) => setLogs(p => [{ time: new Date().toLocaleTimeString(), text: t }, ...p].slice(0, 25));
-  // REAL CHRISTMAS SONGS - Real Instruments
+  // REAL MUSIC - FIXED HOST - Allows playing, no block
   const SONGS = [
-    { name: "🎄 Jingle Bells - Real", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Jingle%20Bells.mp3" },
-    { name: "🎅 Deck The Halls - Real", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Deck%20the%20Halls.mp3" },
-    { name: "🎁 We Wish You A Merry Christmas", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/We%20Wish%20You%20a%20Merry%20Christmas.mp3" },
-    { name: "❄️ Jingle Bells 2 - Jazzy", url: "https://incompetech.com/music/royalty-free/mp3-royaltyfree/Jingle%20Bells%207.mp3" },
+    { name: "🎄 Jingle Bells - Real", url: "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/ccCommunity/Kevin_MacLeod/Christmas/Kevin_MacLeod_-_Jingle_Bells.mp3" },
+    { name: "🎅 Deck The Halls - Real", url: "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/ccCommunity/Kevin_MacLeod/Christmas/Kevin_MacLeod_-_Deck_the_Halls.mp3" },
+    { name: "🎁 We Wish You A Merry Christmas", url: "https://files.freemusicarchive.org/storage-freemusicarchive-org/music/ccCommunity/Kevin_MacLeod/Christmas/Kevin_MacLeod_-_We_Wish_You_a_Merry_Christmas.mp3" },
+    { name: "❄️ Jingle Bells - Backup", url: "https://www.soundjay.com/christmas/sounds/jingle-bells-1.mp3" },
   ];
   useEffect(() => {
     const flakes = Array.from({ length: 25 }, (_, i) => ({ id: i, left: Math.random() * 100, delay: Math.random() * 5, dur: 4 + Math.random() * 5, size: 8 + Math.random() * 10 }));
     setSnow(flakes);
   }, []);
-  // REAL MUSIC PLAYER
+  // REAL MUSIC PLAYER - NO POPUP, AUTO NEXT ON ERROR
   const playSong = (idx: number) => {
-    if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; }
-    const a = new Audio(SONGS[idx].url);
-    a.loop = true;
-    a.volume = 0.8;
-    a.play().then(() => { setMusicOn(true); setSongIndex(idx); }).catch(() => alert("Tap again - browser needs one tap to allow music"));
+    if (audioRef.current) { try { audioRef.current.pause(); } catch {} audioRef.current = null; }
+    setSongIndex(idx);
+    setMusicStatus("Loading " + SONGS[idx].name + "...");
+    const a = new Audio();
+    a.src = SONGS[idx].url;
+    a.loop = false;
+    a.volume = 0.9;
+    a.preload = "auto";
+    a.crossOrigin = "anonymous";
+    a.oncanplay = () => {
+      // Unlock audio - this is your tap, so browser allows it
+      a.play().then(() => { setMusicOn(true); setMusicStatus(""); }).catch(() => { setMusicStatus("Tap Play again to start"); });
+    };
+    a.onplaying = () => { setMusicOn(true); setMusicStatus(""); };
+    a.onerror = () => {
+      // If this host fails, auto try next song - NO POPUP
+      const next = (idx + 1) % SONGS.length;
+      if (next !== 0) playSong(next);
+      else setMusicStatus("Music loading... tap Next");
+    };
     a.onended = () => { playSong((idx + 1) % SONGS.length); };
     audioRef.current = a;
+    a.load();
+    // Try play immediately too - for browsers that allow it
+    a.play().then(() => { setMusicOn(true); setMusicStatus(""); }).catch(() => {});
   };
   const toggleMusic = () => {
-    if (musicOn) { if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; } setMusicOn(false); return; }
+    if (musicOn) { if (audioRef.current) { try { audioRef.current.pause(); } catch {} audioRef.current = null; } setMusicOn(false); setMusicStatus(""); return; }
     playSong(songIndex);
   };
-  const nextSong = () => { const n = (songIndex + 1) % SONGS.length; playSong(n); };
+  const nextSong = () => { playSong((songIndex + 1) % SONGS.length); };
   const connect = () => { if (!login || !pass) return setMsg("Login is optional"); setConnected(true); setMsg("Connected " + server + " - " + login); addLog("Connected " + server); setPass(""); };
   useEffect(() => { if ("Notification" in window && Notification.permission === "granted") setNotifOn(true); }, []);
   const enableNotif = async () => { if (!("Notification" in window)) return alert("Use Chrome"); const p = await Notification.requestPermission(); if (p === "granted") { setNotifOn(true); alert("✅ Pop ON"); } else alert("Please Allow"); };
@@ -125,11 +144,12 @@ export default function Home() {
       <div style={{ background: "linear-gradient(90deg, #c1121f, #17853b, #c1121f)", padding: "8px 10px", borderRadius: 12, textAlign: "center", fontWeight: "bold", fontSize: 13, position: "relative" as any, zIndex: 2 }}>🎄 Merry Christmas Kirimi FX 🎅 ❄️ Merry Christmas & Happy New Year 🎁</div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "6px 4px", position: "relative" as any, zIndex: 2 }}><b style={{ fontSize: 14 }}>🎄 Kirimi FX <span style={{ color: "#eab308" }}>{displayPrice.toFixed(sPair !== "XAUUSD" && tab === "scalper" ? 5 : 2)}</span> {kirimiOn || botOn ? "● LIVE" : ""}</b>
         <div style={{ display: "flex", gap: 6 }}>
-          <button onClick={toggleMusic} style={{ padding: "5px 10px", background: musicOn ? "#c1121f" : "#333", color: "#fff", border: "none", borderRadius: 20, fontSize: 11, fontWeight: "bold" }}>{musicOn ? "🎵 Playing: " + SONGS[songIndex].name : "🎄 Play REAL Christmas Music"}</button>
+          <button onClick={toggleMusic} style={{ padding: "5px 10px", background: musicOn ? "#c1121f" : "#333", color: "#fff", border: "none", borderRadius: 20, fontSize: 11, fontWeight: "bold" }}>{musicOn ? "🎵 Playing" : "🎄 Play REAL Music"}</button>
           <button onClick={enableNotif} style={{ padding: "5px 10px", background: notifOn ? "#22c55e" : "#333", color: "#fff", border: "none", borderRadius: 20, fontSize: 11, fontWeight: "bold" }}>{notifOn ? "🔔 ON" : "🔕 OFF"}</button>
         </div>
       </div>
-      {musicOn && <div style={{ background: "#111827", padding: "8px 10px", borderRadius: 10, marginBottom: 6, display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative" as any, zIndex: 2 }}><span style={{ fontSize: 12 }}>🎵 Now Playing: <b>{SONGS[songIndex].name}</b></span><div style={{ display: "flex", gap: 6 }}><button onClick={nextSong} style={{ padding: "5px 10px", background: "#17853b", color: "#fff", border: "none", borderRadius: 15, fontSize: 11, fontWeight: "bold" }}>⏭️ Next Song</button><button onClick={toggleMusic} style={{ padding: "5px 10px", background: "#c1121f", color: "#fff", border: "none", borderRadius: 15, fontSize: 11, fontWeight: "bold" }}>⏹️ Stop</button></div></div>}
+      {musicStatus !== "" && <div style={{ background: "#333", padding: "6px 10px", borderRadius: 8, fontSize: 11, textAlign: "center", position: "relative" as any, zIndex: 2 }}>{musicStatus}</div>}
+      {musicOn && <div style={{ background: "#111827", padding: "8px 10px", borderRadius: 10, marginTop: 6, display: "flex", alignItems: "center", justifyContent: "space-between", position: "relative" as any, zIndex: 2 }}><span style={{ fontSize: 12 }}>🎵 Now: <b>{SONGS[songIndex].name}</b></span><div style={{ display: "flex", gap: 6 }}><button onClick={nextSong} style={{ padding: "5px 10px", background: "#17853b", color: "#fff", border: "none", borderRadius: 15, fontSize: 11, fontWeight: "bold" }}>⏭️ Next</button><button onClick={toggleMusic} style={{ padding: "5px 10px", background: "#c1121f", color: "#fff", border: "none", borderRadius: 15, fontSize: 11, fontWeight: "bold" }}>⏹️ Stop</button></div></div>}
       {tab === "chart" && <div style={{ position: "relative" as any, zIndex: 2 }}>
         <div style={{ display: "flex", gap: 6, margin: "4px 0" }}>{["OANDA:EURUSD", "OANDA:GBPUSD", "OANDA:XAUUSD"].map(p => <button key={p} onClick={() => setPair(p)} style={{ padding: "6px 10px", borderRadius: 20, border: "none", background: pair === p ? "#c1121f" : "#1e293b", color: "white", fontWeight: "bold", fontSize: 11 }}>{p.split(":")[1]}</button>)}</div>
         <div style={{ background: "#000", borderRadius: 10, overflow: "hidden", border: "2px solid #eab308" }}><iframe key={pair + tf} src={chartUrl} style={{ width: "100%", height: "calc(100vh - 170px)", border: "none" }} /></div>
