@@ -74,7 +74,6 @@ export default function Home() {
   const [lastAnalysis, setLastAnalysis] = useState("Waiting...");
   const [priceSource, setPriceSource] = useState("Live Market");
   const [notifOn, setNotifOn] = useState(false);
-  // CLAUDE REAL / LIVE FIX - current + prev together
   const [prices, setPrices] = useState<{ current: Prices; prev: Prices }>({ current: START, prev: START });
   const [lastUpdate, setLastUpdate] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -94,6 +93,17 @@ export default function Home() {
   const enableNotif = async () => { if (!("Notification" in window)) return alert("Use Chrome"); const p = await Notification.requestPermission(); if (p === "granted") { setNotifOn(true); alert("✅ Pop ON"); } else alert("Please Allow"); };
   const popSignal = (s: any) => { const text = `${s.dir} XAUUSD @ ${s.entry.toFixed(2)} TP ${s.tp.toFixed(2)} SL ${s.sl.toFixed(2)}`; try { if ("Notification" in window && Notification.permission === "granted") { const n = new Notification("🔔 KIRIMISCALPER", { body: text, requireInteraction: true }); n.onclick = () => { window.focus(); setTab("signals"); n.close(); }; } } catch {} try { if (navigator.vibrate) navigator.vibrate([500,200,500,200,500]); } catch {} try { const a = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg"); a.play(); } catch {} };
   const copyOne = (s: any) => { const txt = `${s.dir} XAUUSD @ ${s.entry.toFixed(2)} TP ${s.tp.toFixed(2)} SL ${s.sl.toFixed(2)} Lot ${lot}`; navigator.clipboard?.writeText(txt); alert("Copied!\n" + txt); };
+  // TAP SIGNAL -> COPY + OPEN MT5 APP (Play Store)
+  const openMT5 = (s?: any) => {
+    if (s) {
+      const txt = `${s.dir} XAUUSD @ ${s.entry.toFixed(2)} TP ${s.tp.toFixed(2)} SL ${s.sl.toFixed(2)} Lot ${lot}`;
+      try { navigator.clipboard?.writeText(txt); } catch {}
+      alert("Signal Copied! ✅\n" + txt + "\n\nOpening MT5...\nPlace in MT5: " + s.dir + " @ " + s.entry.toFixed(2) + " TP " + s.tp.toFixed(2) + " SL " + s.sl.toFixed(2));
+    }
+    const start = Date.now();
+    try { window.location.href = "intent://#Intent;package=net.metaquotes.metatrader5;end"; } catch {}
+    setTimeout(() => { if (Date.now() - start < 2000) { window.location.href = "https://play.google.com/store/apps/details?id=net.metaquotes.metatrader5"; } }, 1500);
+  };
   const pushGold = (p: number, src: string) => { priceRef.current = p; setPrice(p); setPriceSource(src); historyRef.current.push(p); if (historyRef.current.length > 200) historyRef.current.shift(); tickRef.current++; if (tickRef.current % 3 === 0) { const slice = historyRef.current.slice(-3); candlesRef.current.push({ open: slice[0], high: Math.max(...slice), low: Math.min(...slice), close: slice[slice.length-1] }); if (candlesRef.current.length > 50) candlesRef.current.shift(); } };
   const pushForex = (p: number, src: string) => { forexRef.current = p; setForexPrice(p); forexHistRef.current.push(p); if (forexHistRef.current.length > 200) forexHistRef.current.shift(); if (forexHistRef.current.length % 3 === 0) { const slice = forexHistRef.current.slice(-3); forexCandlesRef.current.push({ open: slice[0], high: Math.max(...slice), low: Math.min(...slice), close: slice[slice.length-1] }); if (forexCandlesRef.current.length > 50) forexCandlesRef.current.shift(); } };
   // REAL LIVE MARKET - Same live price feeds Auto + Kirimi
@@ -121,7 +131,7 @@ export default function Home() {
     if (!botOn) return;
     const iv = setInterval(() => {
       if (tradeRef.current) return;
-      const isGold = sPair === "XAUUSD"; const candles = isGold ? candlesRef.current : forexCandlesRef.current; const cur = isGold ? priceRef.current : forexRef.current; // LIVE price, not random
+      const isGold = sPair === "XAUUSD"; const candles = isGold ? candlesRef.current : forexCandlesRef.current; const cur = isGold ? priceRef.current : forexRef.current;
       if (candles.length < 5) return;
       const closes = candles.slice(-14).map(c => c.close); let gains = 0, losses = 0;
       for (let i = 1; i < closes.length; i++) { const d = closes[i] - closes[i-1]; if (d > 0) gains += d; else losses += -d; }
@@ -139,7 +149,7 @@ export default function Home() {
       if (candles.length < 3 || hist.length < 6) { setLastAnalysis(`Starting... ${candles.length}/3 - Live XAUUSD ${priceRef.current.toFixed(2)}`); return; }
       const last = candles[candles.length - 1]; const prev = candles[candles.length - 2];
       const recentHigh = Math.max(...candles.slice(-5).map(c => c.high)); const recentLow = Math.min(...candles.slice(-5).map(c => c.low));
-      const cur = priceRef.current; const prevPrice = hist[hist.length - 2] || cur; // LIVE price
+      const cur = priceRef.current; const prevPrice = hist[hist.length - 2] || cur;
       const momentumUp = cur > prevPrice; const momentumDown = cur < prevPrice;
       const sweepLow = last.low < recentLow && cur > recentLow; const sweepHigh = last.high > recentHigh && cur < recentHigh;
       const bosUp = cur > recentHigh; const bosDown = cur < recentLow;
@@ -192,17 +202,17 @@ export default function Home() {
         <div style={{ background: "#111827", padding: 12, borderRadius: 12, marginTop: 10 }}><h3 style={{ margin: "0 0 8px" }}>Log</h3>{logs.map((l, i) => <p key={i} style={{ fontSize: 12, margin: "5px 0" }}>{l.time} - {l.text}</p>)}</div>
       </div>}
       {tab === "signals" && <div>
-        <h2 style={{ textAlign: "center", fontSize: 18, margin: "6px 0" }}>📡 Signals for MT5</h2>
-        {signalsList.length === 0 && <div style={{ background: "#111827", padding: 20, borderRadius: 12, textAlign: "center" }}>No signals yet.<br />Go to KirimiScalper → START - NO LOGIN → Wait 6 sec.</div>}
-        {signalsList.map((s, i) => (<div key={i} style={{ background: s.dir === "BUY" ? "#22c55e" : "#e11d48", padding: 14, borderRadius: 14, textAlign: "center", marginTop: 10 }}><div style={{ fontSize: 18, fontWeight: "bold" }}>{i === 0 ? "🔔 LATEST - " : ""}{s.dir} XAUUSD @ {s.entry.toFixed(2)}</div><div style={{ fontSize: 12 }}>Time: {s.time} | {s.livePrice} | Lot {lot}</div><div style={{ background: "#00000055", padding: 10, borderRadius: 10, marginTop: 8, fontSize: 14 }}>Entry <b>{s.entry.toFixed(2)}</b> | TP <b>{s.tp.toFixed(2)}</b> | SL <b>{s.sl.toFixed(2)}</b><br />{s.reason}</div><button onClick={() => copyOne(s)} style={{ marginTop: 10, padding: "12px 20px", background: "#fff", color: "#000", border: "none", borderRadius: 10, fontWeight: "bold", width: "100%" }}>📋 COPY THIS SIGNAL</button></div>))}
-        <a href="/mt5.html" style={{ display: "block", marginTop: 12, background: "#2563eb", color: "#fff", padding: 14, borderRadius: 10, fontWeight: "bold", textDecoration: "none", textAlign: "center" }}>Open MT5 → Trade Latest</a>
+        <h2 style={{ textAlign: "center", fontSize: 18, margin: "6px 0" }}>📡 Signals for MT5 - TAP TO OPEN MT5</h2>
+        <div style={{ background: "#111827", padding: 10, borderRadius: 10, fontSize: 12, textAlign: "center" }}>👆 Tap any signal below → It copies + Opens your MT5 app → Place trade in MT5</div>
+        {signalsList.length === 0 && <div style={{ background: "#111827", padding: 20, borderRadius: 12, textAlign: "center", marginTop: 10 }}>No signals yet.<br />Go to KirimiScalper → START - NO LOGIN → Wait 6 sec.<br /><button onClick={() => openMT5()} style={{ marginTop: 10, padding: "12px 20px", background: "#2563eb", color: "#fff", border: "none", borderRadius: 10, fontWeight: "bold" }}>💹 OPEN MT5 APP NOW</button></div>}
+        {signalsList.map((s, i) => (<div key={i} onClick={() => openMT5(s)} style={{ background: s.dir === "BUY" ? "#22c55e" : "#e11d48", padding: 14, borderRadius: 14, textAlign: "center", marginTop: 10, cursor: "pointer", border: i === 0 ? "2px solid #eab308" : "none" }}><div style={{ fontSize: 18, fontWeight: "bold" }}>{i === 0 ? "🔔 LATEST - TAP TO TRADE - " : ""}{s.dir} XAUUSD @ {s.entry.toFixed(2)}</div><div style={{ fontSize: 12 }}>Time: {s.time} | {s.livePrice} | Lot {lot}</div><div style={{ background: "#00000055", padding: 10, borderRadius: 10, marginTop: 8, fontSize: 14 }}>Entry <b>{s.entry.toFixed(2)}</b> | TP <b>{s.tp.toFixed(2)}</b> | SL <b>{s.sl.toFixed(2)}</b><br />{s.reason}</div><button onClick={(e) => { e.stopPropagation(); openMT5(s); }} style={{ marginTop: 10, padding: "12px 20px", background: "#fff", color: "#000", border: "none", borderRadius: 10, fontWeight: "bold", width: "100%" }}>💹 TAP TO OPEN IN MT5 → TRADE THIS</button><button onClick={(e) => { e.stopPropagation(); copyOne(s); }} style={{ marginTop: 8, padding: "10px 20px", background: "transparent", color: "#fff", border: "1px solid #fff", borderRadius: 10, fontWeight: "bold", width: "100%" }}>📋 COPY ONLY</button></div>))}
       </div>}
       <div style={{ position: "fixed", bottom: 0, left: 0, right: 0, maxWidth: 500, margin: "0 auto", background: "#111827", display: "flex", gap: 4, padding: "6px 6px", borderTop: "1px solid #333", zIndex: 100 }}>
         {navBtn("chart", "Chart", "📈")}
         {navBtn("scalper", "Auto", "🤖")}
         {navBtn("kirimi", "Kirimi", "⚡")}
         {navBtn("signals", "Signals", "📡")}
-        <a href="/mt5.html" style={{ flex: 1, padding: "8px 2px", background: "#2563eb", color: "#fff", borderRadius: 10, fontSize: 10, fontWeight: "bold", textAlign: "center", textDecoration: "none", display: "flex", flexDirection: "column" as any, alignItems: "center", gap: 1 }}><span style={{ fontSize: 16 }}>💹</span>MT5</a>
+        <button onClick={() => openMT5()} style={{ flex: 1, padding: "8px 2px", background: "#2563eb", color: "#fff", border: "none", borderRadius: 10, fontSize: 10, fontWeight: "bold", textAlign: "center", display: "flex", flexDirection: "column" as any, alignItems: "center", gap: 1 }}><span style={{ fontSize: 16 }}>💹</span>MT5</button>
       </div>
     </main>
   );
