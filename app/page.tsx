@@ -93,7 +93,6 @@ export default function Home() {
   const enableNotif = async () => { if (!("Notification" in window)) return alert("Use Chrome"); const p = await Notification.requestPermission(); if (p === "granted") { setNotifOn(true); alert("✅ Pop ON"); } else alert("Please Allow"); };
   const popSignal = (s: any) => { const text = `${s.dir} XAUUSD @ ${s.entry.toFixed(2)} TP ${s.tp.toFixed(2)} SL ${s.sl.toFixed(2)}`; try { if ("Notification" in window && Notification.permission === "granted") { const n = new Notification("🔔 KIRIMISCALPER", { body: text, requireInteraction: true }); n.onclick = () => { window.focus(); setTab("signals"); n.close(); }; } } catch {} try { if (navigator.vibrate) navigator.vibrate([500,200,500,200,500]); } catch {} try { const a = new Audio("https://actions.google.com/sounds/v1/alarms/beep_short.ogg"); a.play(); } catch {} };
   const copyOne = (s: any) => { const txt = `${s.dir} XAUUSD @ ${s.entry.toFixed(2)} TP ${s.tp.toFixed(2)} SL ${s.sl.toFixed(2)} Lot ${lot}`; navigator.clipboard?.writeText(txt); alert("Copied!\n" + txt); };
-  // FIXED MT5 OPEN - No auto Play Store, uses real <a> tap
   const MT5_INTENT = "intent://#Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;component=net.metaquotes.metatrader5/.MainActivity;end";
   const copySignal = (s: any) => {
     const txt = `${s.dir} XAUUSD @ ${s.entry.toFixed(2)} TP ${s.tp.toFixed(2)} SL ${s.sl.toFixed(2)} Lot ${lot}`;
@@ -102,7 +101,6 @@ export default function Home() {
   };
   const pushGold = (p: number, src: string) => { priceRef.current = p; setPrice(p); setPriceSource(src); historyRef.current.push(p); if (historyRef.current.length > 200) historyRef.current.shift(); tickRef.current++; if (tickRef.current % 3 === 0) { const slice = historyRef.current.slice(-3); candlesRef.current.push({ open: slice[0], high: Math.max(...slice), low: Math.min(...slice), close: slice[slice.length-1] }); if (candlesRef.current.length > 50) candlesRef.current.shift(); } };
   const pushForex = (p: number, src: string) => { forexRef.current = p; setForexPrice(p); forexHistRef.current.push(p); if (forexHistRef.current.length > 200) forexHistRef.current.shift(); if (forexHistRef.current.length % 3 === 0) { const slice = forexHistRef.current.slice(-3); forexCandlesRef.current.push({ open: slice[0], high: Math.max(...slice), low: Math.min(...slice), close: slice[slice.length-1] }); if (forexCandlesRef.current.length > 50) forexCandlesRef.current.shift(); } };
-  // REAL LIVE MARKET - Same live price feeds Auto + Kirimi
   useEffect(() => {
     const fetchLive = async () => {
       const updated: Partial<Prices> = {};
@@ -179,9 +177,7 @@ export default function Home() {
       {tab === "chart" && <div>
         <div style={{ display: "flex", gap: 6, margin: "4px 0" }}>{PAIRS.map((p) => { const up = prices.current[p] >= prices.prev[p]; return (<button key={p} onClick={() => setPair(p)} style={{ flex: 1, padding: "6px 10px", borderRadius: 20, border: "none", background: pair === p ? "#2563eb" : "#1e293b", color: "white", fontWeight: "bold", fontSize: 11 }}>{p} {prices.current[p].toFixed(decimals(p))} {up ? "▲" : "▼"}</button>); })}</div>
         <div style={{ display: "flex", gap: 6, margin: "4px 0" }}>{["1","5","15","60","240","D"].map(t => <button key={t} onClick={() => setTf(t)} style={{ flex: 1, padding: "6px 2px", borderRadius: 15, border: "none", background: tf === t ? "#eab308" : "#1e293b", color: tf === t ? "#000" : "#fff", fontWeight: "bold", fontSize: 11 }}>{t === "D" ? "1D" : t + "m"}</button>)}</div>
-        <div style={{ background: "#111827", padding: 8, borderRadius: 10, fontSize: 11, marginBottom: 6 }}>✏️ <b>Drawing:</b> Use left toolbar → <b>Rectangle</b> for zone, <b>Long / Short Position</b> for SL + TP. Drawings save in your browser.</div>
         <TradingViewChart pair={pair} tf={tf} />
-        <p style={{ fontSize: 11, color: "#94a3b8", margin: "6px 4px" }}>Sources: EURUSD and GBPUSD from exchangerate.host. XAUUSD from Binance PAXGUSDT, a gold-backed token that tracks gold but is not spot XAUUSD. Chart is TradingView's own data and may differ slightly.</p>
       </div>}
       {tab === "scalper" && <div>
         <div style={{ display: "flex", gap: 8 }}><div style={{ flex: 1, background: "#111827", padding: 10, borderRadius: 10 }}><p style={{ margin: 0, fontSize: 12, color: "#aaa" }}>Balance</p><b>${balance.toFixed(2)}</b></div><div style={{ flex: 1, background: "#111827", padding: 10, borderRadius: 10 }}><p style={{ margin: 0, fontSize: 12, color: "#aaa" }}>Live {sPair}</p><b>{(sPair === "XAUUSD" ? price : forexPrice).toFixed(sPair === "XAUUSD" ? 2 : 5)}</b></div><div style={{ flex: 1, background: "#111827", padding: 10, borderRadius: 10 }}><p style={{ margin: 0, fontSize: 12, color: "#aaa" }}>Status</p><b>{botOn ? "ON - NO LOGIN" : "OFF"}</b></div></div>
